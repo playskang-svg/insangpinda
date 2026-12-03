@@ -1,0 +1,10 @@
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+const require = createRequire('C:/Window_DEV/PindaAI/package.json');
+const esbuild = require('esbuild');
+const common = { bundle: true, minify: true, format: 'iife', target: 'es2020', nodePaths: ['C:/Window_DEV/PindaAI/node_modules'], logLevel: 'info' };
+await esbuild.build({ ...common, entryPoints: ['src/saju-entry.js'], outfile: 'public/js/saju.js' });
+await esbuild.build({ ...common, entryPoints: ['src/tarot-entry.js'], outfile: 'public/js/tarot.js' });
+const lib = (await import('file:///C:/Window_DEV/TaroPinda/src/reading/cards.gen.js')).default;
+fs.writeFileSync('public/data/cards.json', JSON.stringify(lib));
+console.log('done');

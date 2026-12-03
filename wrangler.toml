@@ -1,0 +1,8 @@
+name = "insangpinda"
+compatibility_date = "2026-11-01"
+routes = [{ pattern = "insang.pinda.kr", custom_domain = true }]
+
+[assets]
+directory = "public"
+not_found_handling = "single-page-application"
+
