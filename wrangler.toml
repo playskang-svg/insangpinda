@@ -19,10 +19,14 @@ id = "60ba5ba6224e4af9a4770faacf0e36ba"
 
 # 결제 스위치: "1" 이면 PayApp 결제를 받는다. "0" 이면 구매 버튼이 준비 중으로 나온다(테스터의 가짜 결제는 됨).
 [vars]
-PAYMENT_ENABLED = "0"
+PAYMENT_ENABLED = "1"
 
 # 주문·이용권 장부 D1. 배포 때 npx wrangler d1 create insangai 로 만든 id 를 넣고 schema.sql 을 실행한다.
-# [[d1_databases]]
-# binding = "DB"
-# database_name = "insangai"
-# database_id = ""
+[[d1_databases]]
+binding = "DB"
+database_name = "insangai"
+database_id = "f1eab42a-6768-427e-ae64-d52576da3bdc"
+
+# 홍콩 등 Anthropic 미지원 지역에서 Claude 호출이 막히는 걸 피하려고 서울 근처에서 실행(타로핀다와 같음)
+[placement]
+region = "gcp:asia-northeast3"
