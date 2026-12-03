@@ -61,6 +61,45 @@ function go() {
 }
 window.addEventListener('hashchange', go);
 
+/* ---------- 질문 보기: 눌러서 고르면 입력 칸에 들어간다. 직접 고쳐 써도 된다 ---------- */
+const sampleHtml = (list, id) => `<div class="samples" id="${id}">${list.map((q, i) => `<button type="button" class="sample" data-i="${i}">${esc(q)}</button>`).join('')}</div>`;
+function bindSamples(boxId, inputId, list, onPick) {
+  const box = $('#' + boxId), inp = $('#' + inputId); if (!box || !inp) return;
+  box.onclick = e => { const b = e.target.closest('.sample'); if (!b) return; inp.value = list[+b.dataset.i]; [...box.children].forEach(x => x.classList.toggle('on', x === b)); if (onPick) onPick(+b.dataset.i); };
+  inp.addEventListener('input', () => { const on = box.querySelector('.sample.on'); if (on && inp.value !== list[+on.dataset.i]) on.classList.remove('on'); });
+}
+// 타로 배열별 질문 보기
+const GENRE_Q = {
+  yesno: ['이번 주에 먼저 연락해도 될까요?', '지금 지원한 곳에서 좋은 소식이 올까요?', '이 물건, 지금 사도 괜찮을까요?', '그 사람도 나에게 마음이 있을까요?', '이번 달 안에 결정을 내려도 될까요?'],
+  love: ['새로운 인연은 언제쯤 올까요?', '썸 타는 그 사람과 사귀게 될까요?', '지금 만나는 사람과 오래 갈 수 있을까요?', '먼저 고백해도 괜찮은 때일까요?', '내 연애가 자꾸 같은 데서 끝나는 이유가 뭘까요?'],
+  reunion: ['그 사람은 지금 나를 어떻게 생각할까요?', '헤어진 그 사람에게 다시 연락해도 될까요?', '그 사람도 나를 그리워하고 있을까요?', '다시 만난다면 이번엔 달라질 수 있을까요?', '이제 그만 놓아야 할까요?'],
+  gunghap: ['우리 두 사람, 잘 맞는 사이일까요?', '자꾸 같은 일로 싸우는 이유가 뭘까요?', '이 사람과 결혼을 생각해도 괜찮을까요?', '서로에게 지금 필요한 게 무엇일까요?'],
+  money: ['요즘 돈이 왜 이렇게 안 모일까요?', '올해 남은 기간 재물 흐름은 어떤가요?', '지금 큰돈을 써도 괜찮을까요?', '부업을 시작해도 될까요?', '빌려준 돈을 돌려받을 수 있을까요?'],
+  career: ['지금 회사를 옮겨도 될까요?', '이 일을 계속하는 게 맞을까요?', '새로 시작하려는 일이 잘 풀릴까요?', '지금 자리에서 인정받으려면 무엇이 필요할까요?', '내 사업을 시작해도 될까요?'],
+  exam: ['준비 중인 시험, 이번에 붙을 수 있을까요?', '면접 결과가 좋게 나올까요?', '지금 공부 방법을 바꿔야 할까요?', '한 번 더 도전해도 될까요?'],
+  relation: ['그 친구와 다시 가까워질 수 있을까요?', '직장 상사와의 갈등, 어떻게 풀어야 할까요?', '가족과 자꾸 부딪히는데 어떻게 하면 좋을까요?', '이 사람을 믿어도 될까요?', '먼저 사과하는 게 맞을까요?'],
+  mind: ['요즘 왜 이렇게 마음이 불안할까요?', '지금 내가 놓치고 있는 게 뭘까요?', '쉬어도 될까요, 더 달려야 할까요?', '자꾸 미루는 이 일, 어떻게 시작하면 좋을까요?'],
+  life: ['앞으로 나는 어떤 방향으로 가야 할까요?', '지금 내 삶에서 가장 먼저 풀어야 할 것은 무엇일까요?', '올해 남은 시간, 무엇에 집중해야 할까요?', '오래 고민해 온 결정을 이제 내려도 될까요?'],
+};
+// 도사 상담 주제별 질문 보기
+const ASK_Q = {
+  love: ['나와 잘 맞는 사람은 어떤 사람일까요?', '연애할 때 제가 조심해야 할 버릇이 있을까요?', '좋아하는 사람에게 어떻게 다가가면 좋을까요?', '지금 대운에서 연애는 어떤 흐름인가요?'],
+  reunion: ['헤어진 사람이 자꾸 떠오르는데 어떻게 해야 할까요?', '다시 연락하기 전에 제가 먼저 살펴야 할 것은 뭘까요?', '그 사람과 저는 왜 자꾸 어긋났을까요?', '마음을 정리하려면 무엇부터 하면 좋을까요?'],
+  money: ['제 사주는 돈을 어떻게 모으는 편이 맞을까요?', '돈이 자꾸 새는 이유가 제 성향에 있을까요?', '지금 대운에서 재물 흐름은 어떤가요?', '부업을 시작해도 괜찮을까요?'],
+  career: ['제 사주에 맞는 일은 어떤 쪽일까요?', '지금 이직을 생각해도 되는 흐름인가요?', '직장에서 사람 때문에 힘든데 어떻게 하면 좋을까요?', '제 사업을 해도 되는 성향일까요?'],
+  exam: ['시험 준비를 계속해도 될까요?', '공부가 손에 안 잡힐 때 저에게 맞는 방법이 있을까요?', '합격을 위해 지금 가장 신경 써야 할 것은 뭘까요?', '면접에서 제 어떤 면을 살리면 좋을까요?'],
+  life: ['요즘 왜 이렇게 지치는지 모르겠어요.', '제 타고난 강점을 어떻게 살리면 좋을까요?', '큰 결정을 앞두고 있는데 마음을 어떻게 정하면 좋을까요?', '올해 남은 한 달, 무엇에 집중하면 좋을까요?'],
+};
+// 자미두수·태국 점성술의 "함께 보고 싶은 이야기" 보기
+const STORY_Q = {
+  ziwei: ['내년에 이직을 생각하고 있어요. 지금 흐름이 어떤지 궁금해요.', '돈을 어떻게 모으고 써야 할지 알고 싶어요.', '연애와 결혼 쪽이 궁금해요.', '제 일을 직접 시작해도 될지 고민이에요.', '부모님, 가족과의 관계가 마음에 걸려요.', '앞으로 10년, 무엇에 힘써야 할까요?'],
+  thai: ['중요한 계약 날을 고르고 있어요.', '면접이나 발표 날, 어떤 색 옷이 좋을까요?', '올해 돈 관리를 어떻게 하면 좋을까요?', '새로운 일을 시작하기 좋은 요일이 궁금해요.', '사람 사이에서 자꾸 꼬이는 일이 있어요.', '연애운을 살리려면 무엇을 하면 좋을까요?'],
+};
+// 사주: 무엇이 궁금한지 고르기, 그리고 내 사주로 도사에게 물어볼 질문 보기
+const SAJU_WANT = [['', '타고난 성격'], ['#/saju/love', '연애 스타일'], ['#/saju/job', '직업과 적성'], ['#/saju/money', '재물운'], ['#/saju/y2027', '2027년 운세'], ['#/ohaeng', '오행 보완']];
+const SAJU_ASK = [['career', '제 사주에 맞는 일은 어떤 쪽일까요?'], ['money', '제 사주는 돈을 어떻게 모으는 편이 맞을까요?'], ['love', '나와 잘 맞는 사람은 어떤 사람일까요?'], ['life', '제 타고난 강점을 어떻게 살리면 좋을까요?'], ['life', '지금 대운에서 가장 신경 써야 할 것은 뭘까요?'], ['life', '요즘 왜 이렇게 지치는지 모르겠어요.']];
+const askWith = (topic, q) => { sessionStorage.setItem('insang.askq', JSON.stringify({ topic, q })); location.hash = '#/ask'; };
+
 /* ---------- 홈 ---------- */
 const TG = { today: ['☀️', '하루 한 장'], yesno: ['❔', '한 장으로 답 듣기'], love: ['💗', '과거·현재·미래'], reunion: ['🌙', '그 사람 마음'], gunghap: ['💞', '두 사람의 흐름'], money: ['🪙', '돈의 흐름과 기회'], career: ['💼', '떠날까 남을까'], exam: ['📖', '준비와 변수'], life: ['🔮', '켈틱 크로스 10장'], relation: ['🤝', '나·상대·조언'], mind: ['🫧', '지금 마음·걸림돌·조언'] };
 /* ---------- 봐 주는 이들: 누가 어떤 방법으로 무엇을 보는지 ---------- */
@@ -255,9 +294,10 @@ route(/^\/saju$/, async () => {
   const me = store.get().me;
   if (me?.res) return showSaju(me, true);
   view.innerHTML = `${masterBar('myeong')}<h1>내 사주 보기</h1><p class="muted">생일을 넣으면 일주 캐릭터와 만세력, 오행, 대운표가 나와요. 모두 무료예요.</p>
-  <div class="card">${birthForm('b', me || {})}<button class="btn" id="go" style="margin-top:22px">내 일주 확인하기</button></div>
+  <div class="card"><label class="f" style="margin-top:0">무엇이 가장 궁금해요?</label><div class="wantchips" id="want">${SAJU_WANT.map(([h, l]) => `<button type="button" class="chip ${(sessionStorage.getItem('insang.after') || '') === h ? 'on' : ''}" data-w="${h}">${l}</button>`).join('')}</div>${birthForm('b', me || {})}<button class="btn" id="go" style="margin-top:22px">내 사주 보기</button></div>
   <p class="note">음력 생일은 양력으로 바꿔서 넣어 주세요. 태어난 시간을 모르면 연·월·일 세 기둥(6글자)으로 봐요.</p>${DISC}`;
   bindForm('b');
+  $('#want').onclick = e => { const b = e.target.closest('button'); if (!b) return; [...$('#want').children].forEach(x => x.classList.toggle('on', x === b)); if (b.dataset.w) sessionStorage.setItem('insang.after', b.dataset.w); else sessionStorage.removeItem('insang.after'); };
   $('#go').onclick = async () => {
     const f = readForm('b'); if (!f) return toast('생년월일을 넣어 주세요');
     const S = await saju(); const res = S.readSaju(f);
@@ -280,6 +320,7 @@ async function showSaju(me, mine) {
     <div class="one">“${esc(c.oneLiner)}”</div>
     <div class="badges"><span>${c.ko}일주</span><span>${c.element}(${c.yinyang})</span><span>${c.animal}</span><span>${esc(c.season || '')}</span></div>
   </div>
+  <div class="wantbox"><b>무엇이 더 궁금해요?</b><div class="wantchips">${SAJU_WANT.filter(([h]) => h).map(([h, l]) => `<a class="chip" href="${h}">${l}</a>`).join('')}</div></div>
   <div class="anchors"><a data-a="s-chart">만세력</a><a data-a="s-el">오행</a><a data-a="s-dae">대운</a><a data-a="s-trait">타고난 결</a><a data-a="s-detail">상세 풀이</a></div>
   <h2 id="s-chart" style="margin-top:8px">내 만세력</h2>
   <div class="pillars">${sipAll}</div>
@@ -295,10 +336,12 @@ async function showSaju(me, mine) {
   <div class="card"><h3>케미</h3><p style="margin:8px 0 0;font-size:15px">${esc(c.chemistry.why)}</p></div>
   <h2 id="s-detail">상세 풀이</h2>
   ${acc(page)}
-  <div class="grid2" style="margin-top:6px"><a class="btn gold" href="#/today">오늘의 운세</a><a class="btn ghost" href="#/match">궁합 보기</a></div>
+  <h2>내 사주로 도사에게 물어보기</h2><p class="smlabel" style="margin-top:0">눌러서 고르면 질문이 채워져요. 무료 질문은 2번이에요.</p><div class="samples" id="sask">${SAJU_ASK.map(([t, q], i) => `<button type="button" class="sample" data-i="${i}">${esc(q)}</button>`).join('')}</div>
+  <div class="grid2" style="margin-top:18px"><a class="btn gold" href="#/today">오늘의 운세</a><a class="btn ghost" href="#/match">궁합 보기</a></div>
   ${mine ? '<button class="btn ghost" id="redo" style="margin-top:12px">다른 생일로 다시 보기</button>' : ''}
   ${DISC}`;
   document.querySelectorAll('.anchors a').forEach(a => a.onclick = () => document.getElementById(a.dataset.a)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  const sk = $('#sask'); if (sk) sk.onclick = e => { const b = e.target.closest('.sample'); if (!b) return; const [t, q] = SAJU_ASK[+b.dataset.i]; askWith(t, q); };
   const rd = $('#redo'); if (rd) rd.onclick = () => { store.set({ me: { ...me, res: null } }); location.hash = '#/saju'; go(); };
 }
 
@@ -388,9 +431,9 @@ route(/^\/tarot$/, async () => {
     const b = e.target.closest('.wchip'); if (!b) return;
     cat = WORRY.find(w => w.id === b.dataset.w); genre = cat.genre;
     [...$('#wc').children].forEach(x => x.classList.toggle('on', x === b));
-    wq.innerHTML = `<label class="f">무엇이 궁금한지 적어 주세요</label><textarea id="gq" maxlength="300" placeholder="떠오르는 대로 편하게 적어 주세요"></textarea>
-    <p class="muted" style="margin:16px 0 8px">질문이 바로 안 떠오르면…</p>
+    wq.innerHTML = `<p class="smlabel">이런 게 궁금한가요? 눌러서 골라 보세요</p>
     <div class="samples">${cat.samples.map(([q, g], i) => `<button class="sample" data-i="${i}">${esc(q)}</button>`).join('')}</div>
+    <label class="f">직접 적어도 좋아요</label><textarea id="gq" maxlength="300" placeholder="떠오르는 대로 편하게 적어 주세요"></textarea>
     <p class="muted" id="ghint" style="margin:14px 0 8px;text-align:center"></p>
     <button class="btn gold" id="gpick">카드 고르기</button>`;
     hint();
@@ -405,8 +448,9 @@ route(/^\/tarot\/([a-z]+)$/, async m => {
   const T = await tarot(); const g = T.genreById(m[1]); if (!g) return (location.hash = '#/tarot');
   const needQ = !['today'].includes(g.id);
   view.innerHTML = `<a class="muted" href="#/tarot">← 타로</a><h1 style="margin-top:6px">${g.label}</h1><p class="muted">${g.spread.length}장을 골라요. ${g.planId ? '카드 고르기와 한 줄 풀이는 무료이고, 상세 풀이는 부적 1장으로 열 수 있어요.' : '상세 풀이까지 무료예요.'}</p>
-  ${needQ ? `<label class="f">마음속 질문 <span class="muted" style="font-weight:400">(선택)</span></label><textarea id="q" maxlength="300" placeholder="${g.id === 'yesno' ? '예 또는 아니오로 답할 수 있게 적어 보세요' : '궁금한 상황을 편하게 적어 주세요'}"></textarea>` : '<p class="note">질문 없이 오늘 하루를 비춰 봐요. 마음을 가라앉히고 시작해 보세요.</p>'}
+  ${needQ ? `${GENRE_Q[g.id] ? `<p class="smlabel">이런 게 궁금한가요? 눌러서 골라 보세요</p>${sampleHtml(GENRE_Q[g.id], 'gqs')}` : ''}<label class="f">직접 적어도 좋아요 <span class="muted" style="font-weight:400">(선택)</span></label><textarea id="q" maxlength="300" placeholder="${g.id === 'yesno' ? '예 또는 아니오로 답할 수 있게 적어 보세요' : '궁금한 상황을 편하게 적어 주세요'}"></textarea>` : '<p class="note">질문 없이 오늘 하루를 비춰 봐요. 마음을 가라앉히고 시작해 보세요.</p>'}
   <button class="btn gold" id="shuf" style="margin-top:20px">카드 섞기</button><div id="stage"></div>`;
+  if (GENRE_Q[g.id]) bindSamples('gqs', 'q', GENRE_Q[g.id]);
   const pq = sessionStorage.getItem('insang.q'); if (pq !== null && $('#q')) $('#q').value = pq;
   sessionStorage.removeItem('insang.q');
   $('#shuf').onclick = () => startReading(T, g, ($('#q')?.value || '').trim());
@@ -849,12 +893,13 @@ const ZW_STAR = {
   칠살: '혼자 길을 뚫는 장수의 별이에요. 독립심과 결단력이 강하고 굴곡을 겪으며 커요.', 파군: '낡은 것을 허물고 새로 여는 별이에요. 변화를 두려워하지 않아요.',
 };
 // 생일 입력 + 함께 보고 싶은 이야기. needTime: 시간이 꼭 필요한 풀이
-function fortuneForm({ title, lead, needTime, needGender, cta, master }) {
+function fortuneForm({ title, lead, needTime, needGender, cta, master, samples }) {
   const me = store.get().me || {};
   return `${masterBar(master)}<h1>${title}</h1><p class="lead">${lead}</p>
   <div class="card">${birthForm('f', me)}
     <label class="f">함께 보고 싶은 이야기 <span class="muted" style="font-weight:400">(선택)</span></label>
-    <textarea id="fstory" maxlength="300" placeholder="예) 내년에 이직을 생각하고 있어요. 지금 흐름이 어떤지 궁금해요."></textarea>
+    <p class="smlabel" style="margin-top:0">눌러서 고르거나 아래에 직접 적어 주세요</p>${sampleHtml(samples, 'fss')}
+    <textarea id="fstory" maxlength="300" placeholder="떠오르는 대로 편하게 적어 주세요" style="margin-top:10px"></textarea>
     <button class="btn" id="fgo" style="margin-top:20px">${cta}</button></div>
   <p class="note">${needTime ? '태어난 시간이 꼭 필요한 풀이예요. ' : ''}${needGender ? '성별도 골라 주세요. ' : ''}음력 생일은 양력으로 바꿔서 넣어 주세요. 생일은 이 기기에서만 계산하고 서버로 보내지 않아요.</p>`;
 }
@@ -879,8 +924,8 @@ async function fortuneAi(kind, payload, story, title, backHash) {
 }
 
 route(/^\/ziwei$/, async () => {
-  view.innerHTML = fortuneForm({ title: '자미두수', lead: '태어난 순간의 별자리를 열두 궁에 펼쳐 타고난 결과 흐름을 읽는 동양의 별점이에요.', needTime: true, needGender: true, cta: '내 명반 보기', master: 'jami' });
-  bindForm('f');
+  view.innerHTML = fortuneForm({ title: '자미두수', lead: '태어난 순간의 별자리를 열두 궁에 펼쳐 타고난 결과 흐름을 읽는 동양의 별점이에요.', needTime: true, needGender: true, cta: '내 명반 보기', master: 'jami', samples: STORY_Q.ziwei });
+  bindForm('f'); bindSamples('fss', 'fstory', STORY_Q.ziwei);
   $('#fgo').onclick = async () => {
     const f = readForm('f'); if (!f) return toast('생년월일을 넣어 주세요');
     if (!Number.isInteger(f.h)) return toast('자미두수는 태어난 시간이 필요해요');
@@ -910,8 +955,8 @@ route(/^\/ziwei$/, async () => {
 
 route(/^\/thai$/, async () => {
   const S = await saju();
-  view.innerHTML = fortuneForm({ title: '태국 점성술', lead: '태어난 요일의 별에서 시작해 여덟 자리를 놓는 태국 전통 점성술 마하탁사예요. 나에게 힘이 되는 요일과 색, 피하면 좋은 것을 알려 줘요.', needTime: false, needGender: false, cta: '내 별 보기', master: 'taksa' });
-  bindForm('f');
+  view.innerHTML = fortuneForm({ title: '태국 점성술', lead: '태어난 요일의 별에서 시작해 여덟 자리를 놓는 태국 전통 점성술 마하탁사예요. 나에게 힘이 되는 요일과 색, 피하면 좋은 것을 알려 줘요.', needTime: false, needGender: false, cta: '내 별 보기', master: 'taksa', samples: STORY_Q.thai });
+  bindForm('f'); bindSamples('fss', 'fstory', STORY_Q.thai);
   $('#fgo').onclick = () => {
     const f = readForm('f'); if (!f) return toast('생년월일을 넣어 주세요');
     const story = $('#fstory').value.trim();
@@ -952,7 +997,8 @@ route(/^\/ask$/, async () => {
   <div id="log">${hist().slice(0, 2).reverse().map(askBubble).join('')}</div>
   <div class="card" id="askbox">
     <div class="chips" id="tp">${ASK_TOPICS.map(([k, e, l]) => `<button class="chip ${k === pick ? 'on' : ''}" data-k="${k}">${e} ${l}</button>`).join('')}</div>
-    <label class="f">고민 적기</label><textarea id="aq" maxlength="300" placeholder="예) 요즘 이직을 고민하는데 지금 움직여도 될까요?"></textarea>
+    <p class="smlabel">이런 고민인가요? 눌러서 골라 보세요</p><div id="aqs"></div>
+    <label class="f">직접 적어도 좋아요</label><textarea id="aq" maxlength="300" placeholder="떠오르는 대로 편하게 적어 주세요"></textarea>
     <p class="muted" id="cnt" style="margin:8px 0 0">남은 질문을 확인하는 중…</p>
     <button class="btn" id="ago" style="margin-top:12px">도사에게 묻기</button>
     <button class="btn ghost" id="atar" style="margin-top:10px">타로로 뽑아 보기</button>
@@ -969,7 +1015,11 @@ route(/^\/ask$/, async () => {
     else if (tickets > 0) { cnt.textContent = `부적 ${tickets}장이 있어요. 질문 한 번에 1장을 써요.`; btn.textContent = '부적 1장으로 묻기'; }
     else { cnt.textContent = `무료 질문 ${limit}번을 모두 썼어요. 부적 1장으로 더 물어볼 수 있어요.`; btn.textContent = '이용권 보러 가기'; }
   };
-  $('#tp').onclick = e => { const b = e.target.closest('button'); if (!b) return; pick = b.dataset.k; [...$('#tp').children].forEach(x => x.classList.toggle('on', x === b)); };
+  const drawQ = () => { $('#aqs').innerHTML = sampleHtml(ASK_Q[pick], 'aqsb'); bindSamples('aqsb', 'aq', ASK_Q[pick]); };
+  const setTopic = k => { pick = k; [...$('#tp').children].forEach(x => x.classList.toggle('on', x.dataset.k === k)); drawQ(); };
+  drawQ();
+  try { const pre = JSON.parse(sessionStorage.getItem('insang.askq') || 'null'); sessionStorage.removeItem('insang.askq'); if (pre?.q) { if (ASK_Q[pre.topic]) setTopic(pre.topic); $('#aq').value = pre.q; } } catch {}
+  $('#tp').onclick = e => { const b = e.target.closest('button'); if (!b) return; setTopic(b.dataset.k); };
   $('#atar').onclick = () => { sessionStorage.setItem('insang.q', $('#aq').value.trim()); location.hash = '#/tarot/' + pick; };
   try { const r = await (await fetch('/api/ask')).json(); left = r.left; limit = r.limit; ready = r.ready !== false; tester = !!r.tester; tickets = r.tickets || 0; } catch { left = null; }
   paint();
