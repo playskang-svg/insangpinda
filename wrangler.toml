@@ -1,8 +1,17 @@
+# 인생핀다 사주 (insang.pinda.kr). 배포: npx wrangler deploy  (사용자가 "배포해"라고 할 때만)
+# 비밀값은 여기 넣지 말고 npx wrangler secret put ANTHROPIC_API_KEY / ASK_SECRET, 로컬은 .dev.vars
 name = "insangpinda"
+main = "src/worker.js"
 compatibility_date = "2026-11-01"
 routes = [{ pattern = "insang.pinda.kr", custom_domain = true }]
 
 [assets]
 directory = "public"
+binding = "ASSETS"
 not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
 
+# 상담 하루 상한(IP·전체)을 서버에 기록하는 KV. 배포 때 npx wrangler kv namespace create ASK_KV 로 만든 id 를 넣는다.
+# [[kv_namespaces]]
+# binding = "ASK_KV"
+# id = ""

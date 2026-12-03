@@ -345,6 +345,7 @@ route(/^\/me$/, async () => {
   view.innerHTML = `<h1>내 결과</h1><p class="muted">이 기기에만 저장돼요. 브라우저 기록을 지우면 사라져요.</p>
   <h2>내 사주</h2>${s.me?.res ? `<a class="card" href="#/saju" style="display:block"><b style="font-family:var(--serif)">${esc(s.me.date)} 생${s.me.noTime || !s.me.time ? '' : ' ' + esc(s.me.time)}</b><p class="muted" style="margin:4px 0 0">눌러서 일주 풀이 다시 보기</p></a><button class="btn ghost" id="delme">내 생일 정보 지우기</button>` : '<div class="empty">아직 저장된 사주가 없어요.<br><a class="btn" href="#/saju" style="margin-top:14px">내 사주 보기</a></div>'}
   <h2>타로 기록</h2>${(s.tarot || []).length ? `<div class="list">${s.tarot.map(h => { const g = T.genreById(h.g); return `<a class="item" href="#/reading/${h.t}"><span><b>${g?.label || h.g}</b><br><span class="muted">${h.picks.map(p => T.cardById(p.id)?.ko).slice(0, 3).join(', ')}${h.picks.length > 3 ? ' 외' : ''}</span></span><span class="muted">${when(h.t)}</span></a>`; }).join('')}</div>` : '<div class="empty">아직 뽑은 카드가 없어요.<br><a class="btn gold" href="#/tarot/today" style="margin-top:14px">오늘의 타로</a></div>'}`;
+  if ((s.asks || []).length) view.insertAdjacentHTML('beforeend', '<h2>상담 기록</h2>' + s.asks.map(h => `<details class="acc"><summary>${esc(h.q.slice(0, 26))}${h.q.length > 26 ? '…' : ''}</summary><div class="in">${h.a.map(p => `<p>${esc(p)}</p>`).join('')}<p class="muted">${when(h.t)} · 신통 도사(AI)</p></div></details>`).join(''));
   const d = $('#delme'); if (d) d.onclick = () => { if (confirm('저장된 생일 정보를 지울까요?')) { store.set({ me: null }); go(); } };
 }, 'me');
 
@@ -380,17 +381,61 @@ route(/^\/card\/([a-z0-9-]+)$/, async m => {
   view.innerHTML = `<a class="muted" href="#/cards">← 카드 사전</a><div class="cardtop"><img src="${deck(c.id)}" alt="${esc(c.ko)}"><div><h1>${esc(c.ko)}</h1><p class="muted">${esc(c.en || '')}</p><a class="chip" href="#/tarot/today" style="display:inline-block;margin-top:10px">오늘의 타로 뽑기</a></div></div>${side('upright', '정방향')}${side('reversed', '역방향')}<p class="disc">${esc(T.DISCLAIMER)}</p>`;
 }, 'tarot');
 
-/* ---------- 상담 ---------- */
+/* ---------- 상담 (신통 도사, Claude) ---------- */
+const ASK_TOPICS = [['love', '💗', '연애'], ['reunion', '🌙', '재회·속마음'], ['money', '🪙', '재물'], ['career', '💼', '직업·이직'], ['exam', '📖', '시험·합격'], ['life', '🔮', '인생 고민']];
+async function sajuCtx() {
+  const me = store.get().me; const S = await saju(); const t = kst(); const today = S.todayInfo(t.y, t.mo, t.d).ganji;
+  if (!me?.res) return { today };
+  const r = S.readSaju(me); const d = r.daeun?.list.find(e => t.y >= e.startYear && t.y < e.startYear + 10);
+  return { today, pillars: r.pillars.map(p => p.hanja), elements: r.elements.map(e => e.n), daeun: d?.ganzhi || '', gender: me.gender || '' };
+}
+const askBubble = h => `<div class="chat"><div class="me-b">${esc(h.q)}</div><div class="do-b"><img src="/img/dosa.webp" alt="신통 도사"><div>${h.a.map(p => `<p>${esc(p)}</p>`).join('')}</div></div></div>`;
+
 route(/^\/ask$/, async () => {
-  const topics = [['love', '💗', '연애'], ['reunion', '🌙', '재회·속마음'], ['money', '🪙', '재물'], ['career', '💼', '직업·이직'], ['exam', '📖', '시험·합격'], ['life', '🔮', '인생 고민']];
-  let pick = 'love';
-  view.innerHTML = `<div class="dosa-say"><img src="/img/dosa.webp" alt="신통 도사"><div class="bub">어서 오게.<br>요즘 마음에 걸리는 일이 무엇인가?</div></div><h1>무엇이 궁금하세요?</h1><p class="muted">고민을 적으면 맞는 타로를 뽑아 드리고, 내 사주 흐름도 함께 볼 수 있어요.</p>
-  <div class="chips" style="margin-top:14px" id="tp">${topics.map(([k, e, l]) => `<button class="chip ${k === pick ? 'on' : ''}" data-k="${k}">${e} ${l}</button>`).join('')}</div>
-  <label class="f">고민 적기</label><textarea id="aq" maxlength="300" placeholder="예) 요즘 이직을 고민하는데 지금 움직여도 될까요?"></textarea>
-  <button class="btn gold" id="ago" style="margin-top:16px">타로 뽑으며 상담하기</button>
-  <a class="btn ghost" href="#/saju" style="margin-top:10px">내 사주 흐름도 함께 보기</a>${DISC}`;
+  let pick = 'love', left = null, limit = 2, ready = true;
+  const hist = () => store.get().asks || [];
+  const me = store.get().me;
+  view.innerHTML = `<div class="dosa-say"><img src="/img/dosa.webp" alt="신통 도사"><div class="bub">어서 와요.<br>요즘 마음에 걸리는 일이 무엇인가요?</div></div>
+  <div id="log">${hist().slice(0, 2).reverse().map(askBubble).join('')}</div>
+  <div class="card" id="askbox">
+    <div class="chips" id="tp">${ASK_TOPICS.map(([k, e, l]) => `<button class="chip ${k === pick ? 'on' : ''}" data-k="${k}">${e} ${l}</button>`).join('')}</div>
+    <label class="f">고민 적기</label><textarea id="aq" maxlength="300" placeholder="예) 요즘 이직을 고민하는데 지금 움직여도 될까요?"></textarea>
+    <p class="muted" id="cnt" style="margin:8px 0 0">남은 질문을 확인하는 중…</p>
+    <button class="btn" id="ago" style="margin-top:12px">도사에게 묻기</button>
+    <button class="btn ghost" id="atar" style="margin-top:10px">타로로 뽑아 보기</button>
+  </div>
+  ${me?.res ? '' : '<p class="note">생일을 등록해 두면 도사가 내 일주에 맞춰 답해요. <a href="#/saju" style="text-decoration:underline">내 사주 등록하기</a></p>'}
+  <p class="disc">도사의 답은 AI(Claude)가 쓴 참고용 글이에요. 적어 주신 고민과 사주 여덟 글자(간지)만 답변을 만들기 위해 전송되고, 이름과 생년월일은 보내지 않아요. 하루에 한 사람당 ${limit}번까지 물어볼 수 있어요. 의료·법률·투자 판단은 꼭 전문가와 상의해 주세요.</p>`;
+  const btn = $('#ago'), cnt = $('#cnt');
+  const paint = () => {
+    if (!ready) { cnt.textContent = '지금은 도사 상담을 준비 중이에요. 타로로 먼저 뽑아 보세요.'; btn.disabled = true; return; }
+    if (left === null) { cnt.textContent = '남은 질문을 확인하지 못했어요. 잠시 뒤 다시 열어 주세요.'; btn.disabled = true; return; }
+    cnt.textContent = left > 0 ? `오늘 ${left}번 더 물어볼 수 있어요 (하루 ${limit}번)` : '오늘 질문을 모두 썼어요. 내일 다시 물어봐 주세요.';
+    btn.disabled = left <= 0;
+  };
   $('#tp').onclick = e => { const b = e.target.closest('button'); if (!b) return; pick = b.dataset.k; [...$('#tp').children].forEach(x => x.classList.toggle('on', x === b)); };
-  $('#ago').onclick = () => { sessionStorage.setItem('insang.q', $('#aq').value.trim()); location.hash = '#/tarot/' + pick; };
+  $('#atar').onclick = () => { sessionStorage.setItem('insang.q', $('#aq').value.trim()); location.hash = '#/tarot/' + pick; };
+  try { const r = await (await fetch('/api/ask')).json(); left = r.left; limit = r.limit; ready = r.ready !== false; } catch { left = null; }
+  paint();
+  btn.onclick = async () => {
+    const q = $('#aq').value.trim(); if ([...q].length < 5) return toast('고민을 조금만 더 적어 주세요');
+    btn.disabled = true; btn.textContent = '도사가 살펴보는 중…';
+    const wait = document.createElement('div'); wait.className = 'chat'; wait.innerHTML = `<div class="me-b">${esc(q)}</div><div class="do-b"><img src="/img/dosa.webp" alt=""><div><p class="dots3"><i></i><i></i><i></i></p></div></div>`; $('#log').append(wait); wait.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    let r = null, status = 0;
+    try { const res = await fetch('/api/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ topic: pick, question: q, saju: await sajuCtx() }) }); status = res.status; r = await res.json(); } catch { r = null; }
+    btn.textContent = '도사에게 묻기';
+    if (r?.paragraphs) {
+      const h = { t: Date.now(), topic: pick, q, a: r.paragraphs };
+      wait.outerHTML = askBubble(h);
+      if (!r.care) store.set({ asks: [h, ...hist()].slice(0, 20) });
+      left = r.left; $('#aq').value = '';
+    } else {
+      wait.remove();
+      if (status === 429 && r?.error === 'limit') left = 0;
+      toast(r?.error === 'limit' ? '오늘 질문을 모두 썼어요' : r?.error === 'busy' ? '오늘은 상담이 많아 마감됐어요' : r?.error === 'too_short' ? '고민을 조금만 더 적어 주세요' : '답을 받지 못했어요. 잠시 뒤 다시 물어봐 주세요');
+    }
+    paint();
+  };
 }, 'ask');
 
 /* ---------- 마이페이지 메뉴 ---------- */
