@@ -195,3 +195,15 @@ h2[id]{scroll-margin-top:120px}
 .char-hero{padding-top:230px!important}.char-hero .cimg{position:absolute;inset:0 0 auto 0;width:100%;height:250px;object-fit:cover;mask-image:linear-gradient(#000 60%,transparent)}
 .char-hero .ganji,.char-hero h1,.char-hero .nick,.char-hero .one,.char-hero .badges{position:relative}
 .char-hero .ganji{font-size:44px;text-shadow:0 2px 12px rgba(0,0,0,.5)}
+
+.tchips{display:grid;grid-template-columns:repeat(6,auto);gap:6px;margin-bottom:14px}
+.tchip{padding:10px 0;border-radius:99px;border:1px solid var(--line);background:var(--paper);font-size:13px;white-space:nowrap}
+.tchip.on{background:#eef0fa;border-color:#9aa7e0;color:var(--indigo);font-weight:600}
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tcard{display:block;background:var(--paper);border:1px solid var(--line);border-radius:20px;overflow:hidden;padding-bottom:14px}
+.tcard .ti{position:relative;aspect-ratio:4/3.1;overflow:hidden;background:#e9e2d2}
+.tcard .ti img{width:100%;height:100%;object-fit:cover;object-position:center 30%;display:block}
+.tcard .pill{position:absolute;right:8px;bottom:8px;background:#fff;border:1.5px solid var(--ink);border-radius:99px;font-size:12px;font-weight:700;padding:3px 10px}
+.tcard b{display:block;font-family:var(--serif);font-size:16px;margin:12px 14px 4px}
+.tcard p{margin:0 14px;font-size:13px;color:var(--sub);line-height:1.5}
+.sec a{text-decoration:underline;color:var(--ink)!important}

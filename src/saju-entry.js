@@ -1,6 +1,6 @@
 import { fourPillars, daeun, dayPillar } from './engine/pillars.js';
 import { koreaWallToUtc } from './engine/korea-time.js';
-import { characters, characterByGanji, STEMS_H, BR_H, STEMS_K, BR_K, ELEMENTS, EL_COLOR, EL_HANJA, BRANCHES } from './ilju/data.js';
+import { stems, characters, characterByGanji, STEMS_H, BR_H, STEMS_K, BR_K, ELEMENTS, EL_COLOR, EL_HANJA, BRANCHES } from './ilju/data.js';
 
 const ST_EL = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4], BR_EL = [4, 2, 0, 0, 2, 1, 1, 2, 3, 3, 2, 4];
 const koOf = g => STEMS_K[STEMS_H.indexOf(g[0])] + BR_K[BR_H.indexOf(g[1])];
@@ -39,7 +39,8 @@ export function readSaju({ y, mo, d, h = null, mi = 0, gender = '' }) {
   };
 }
 export const charPage = idx => characters[idx].page;
-export const allChars = () => characters.map(c => ({ id: c.id, index: c.index, ganji: c.ganji, ko: c.ko, name: c.name, nickname: c.nickname, animal: c.animal, element: c.element, oneLiner: c.oneLiner, palette: c.palette }));
+export const allChars = () => characters.map(c => ({ id: c.id, index: c.index, ganji: c.ganji, ko: c.ko, name: c.name, nickname: c.nickname, animal: c.animal, element: c.element, oneLiner: c.oneLiner, strengths: c.strengths, palette: c.palette }));
+export const stemList = () => stems.map(s => ({ id: s.id, stem: s.stem, hanja: s.hanja, element: s.element, yinyang: s.yinyang, title: s.title, motif: s.motif, samples: s.voice?.samples || [] }));
 export const charAt = idx => { const c = characters[idx]; return { ...c, page: undefined }; };
 
 // 오늘의 일진
@@ -71,4 +72,4 @@ export function matchOf(i, j) {
   else [type, title, text, tip] = ['ctl', '성장 케미', '서로를 다듬어 주는 관계예요. 잔소리가 아니라 부탁으로 말하면 든든한 조합이에요.', '고쳐 달라는 말 대신 고마웠던 일 하나를 먼저 말해 보세요.'];
   return { type, title, text, tip, lines, a: charAt(i), b: charAt(j) };
 }
-globalThis.InsangSaju = { readSaju, charPage, allChars, charAt, todayInfo, sipsinOf, matchOf, STEMS_H, BR_H, ELEMENTS, EL_COLOR };
+globalThis.InsangSaju = { stemList, readSaju, charPage, allChars, charAt, todayInfo, sipsinOf, matchOf, STEMS_H, BR_H, ELEMENTS, EL_COLOR };

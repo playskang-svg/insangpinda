@@ -60,43 +60,94 @@ window.addEventListener('hashchange', go);
 
 /* ---------- 홈 ---------- */
 const TG = { today: ['☀️', '하루 한 장'], yesno: ['❔', '한 장으로 답 듣기'], love: ['💗', '과거·현재·미래'], reunion: ['🌙', '그 사람 마음'], gunghap: ['💞', '두 사람의 흐름'], money: ['🪙', '돈의 흐름과 기회'], career: ['💼', '떠날까 남을까'], exam: ['📖', '준비와 변수'], life: ['🔮', '켈틱 크로스 10장'] };
+const TOPICS = [
+  { c: '연애', pop: 1, t: '새 연애의 시작', d: '싱글인 지금, 만남의 시기와 인연의 조건', h: '#/tarot/love', i: '/deck/cups-02.webp' },
+  { c: '연애', pop: 1, t: '재회·속마음', d: '다시 연락할 때와 놓아야 할 때의 기준', h: '#/tarot/reunion', i: '/deck/m18-moon.webp' },
+  { c: '연애', pop: 1, t: '궁합', d: '두 사람의 끌림과 갈등, 맞춰갈 방법', h: '#/match', i: '/img/ilju/byeongja.webp' },
+  { c: '연애', t: '우리 사이 타로', d: '나와 상대, 관계의 흐름 5장', h: '#/tarot/gunghap', i: '/deck/m06-lovers.webp' },
+  { c: '일/시험', pop: 1, t: '직업·이직', d: '떠날까 남을까, 지금 자리의 흐름', h: '#/tarot/career', i: '/deck/m07-chariot.webp' },
+  { c: '일/시험', pop: 1, t: '시험·합격', d: '준비 상태와 변수, 결과의 방향', h: '#/tarot/exam', i: '/deck/m09-hermit.webp' },
+  { c: '돈/운세', pop: 1, t: '재물 흐름', d: '지금 돈의 흐름과 새는 곳, 들어올 기회', h: '#/tarot/money', i: '/deck/pentacles-01.webp' },
+  { c: '돈/운세', t: '오늘의 운세', d: '오늘의 일진과 내 일간이 만나면', h: '#/today', i: '/img/ilju/gapja.webp' },
+  { c: '돈/운세', t: '오늘의 타로 한 장', d: '하루 한 번 별이 건네는 말', h: '#/tarot/today', i: '/deck/m17-star.webp' },
+  { c: '나/고민', pop: 1, t: '내 일주 캐릭터', d: '생일로 찾는 타고난 기질과 만세력', h: '#/saju', i: '/img/ilju/gyeongjin.webp' },
+  { c: '나/고민', t: '인생 고민 종합', d: '켈틱 크로스 10장으로 길게 보기', h: '#/tarot/life', i: '/deck/m21-world.webp' },
+  { c: '나/고민', t: '예 / 아니오', d: '한 장으로 가볍게 답 듣기', h: '#/tarot/yesno', i: '/deck/m00-fool.webp' },
+  { c: '가족', t: '가족 궁합', d: '부모님, 아이, 형제와의 케미', h: '#/match', i: '/img/ilju/eulchuk.webp' },
+  { c: '가족', t: '일주 60캐릭터', d: '가족의 일주를 찾아 이야기 읽기', h: '#/chars', i: '/img/ilju/gimyo.webp' },
+];
+const TCATS = ['인기', '연애', '일/시험', '돈/운세', '나/고민', '가족'];
+const topicCard = x => `<a class="tcard" href="${x.h}"><div class="ti"><img src="${x.i}" alt="" loading="lazy"><span class="pill">무료</span></div><b>${x.t}</b><p>${x.d}</p></a>`;
+const topicBox = (cat, all) => `<div class="tchips">${TCATS.map(c => `<button class="tchip ${c === cat ? 'on' : ''}" data-c="${c}">${c}</button>`).join('')}</div><div class="tgrid">${TOPICS.filter(x => all || (cat === '인기' ? x.pop : x.c === cat)).slice(0, all ? 99 : 6).map(topicCard).join('')}</div>`;
+const bindTopics = box => { box.onclick = e => { const b = e.target.closest('.tchip'); if (!b) return; box.innerHTML = topicBox(b.dataset.c, box.dataset.all === '1'); }; };
 const sec = (t, more) => `<div class="sec"><h2>${t}</h2>${more ? `<a href="${more[0]}">${more[1]} ›</a>` : ''}</div>`;
+const FREE = [
+  ['도사에게 고민 묻기', '고민을 적고 주제를 고르면 타로로 짚어 드려요', '#/ask'],
+  ['내 일주는 어떤 캐릭터일까?', '생일로 60캐릭터 중 나를 닮은 이야기를 찾아봐요', '#/saju'],
+  ['오늘의 타로 한 장', '하루 한 번 무료로 뒤집어 봐요', '#/tarot/today'],
+  ['오늘의 운세', '오늘의 일진과 내 일간으로 보는 하루 흐름', '#/today'],
+  ['내 명식과 대운표', '생일로 여덟 글자와 10년 흐름표를 확인해요', '#/saju'],
+  ['우리 궁합', '두 사람의 일주로 합과 충을 읽어요', '#/match'],
+  ['타로 78장 카드 뜻', '정방향과 역방향 열쇠말을 한눈에 봐요', '#/cards'],
+];
+const GUIDE = [
+  ['생년월일로 내 일주 찾기', '#/saju'], ['갑목부터 계수까지 일간 10가지', '#/stems'], ['두 일주의 궁합 찾아보기', '#/match'],
+  ['일주 60캐릭터 모아 보기', '#/chars'], ['오늘의 일진과 띠 확인하기', '#/today'], ['내 대운표로 10년 흐름 보기', '#/saju'],
+  ['타로 78장 카드 뜻 사전', '#/cards'], ['예/아니오 타로 한 장 뽑기', '#/tarot/yesno'], ['켈틱 크로스 10장으로 길게 보기', '#/tarot/life'],
+  ['고민 적고 도사에게 묻기', '#/ask'],
+];
+const FOOT = `<footer class="foot"><b>인생핀다 사주</b><p>사주와 타로는 지금의 흐름을 돌아보는 참고용 해석이에요. 의료·법률·투자 같은 중요한 결정은 꼭 전문가와 상의해 주세요.</p><p>입력한 생일과 타로 기록은 서버로 보내지 않고 이 기기에만 저장돼요.</p><nav><a href="#/saju">내 사주</a><a href="#/today">오늘의 운세</a><a href="#/tarot">타로</a><a href="#/match">궁합</a><a href="#/chars">일주 60</a></nav></footer>`;
+
 route(/^\/$/, async () => {
-  const me = store.get().me; const S = await saju(); const T = await tarot(); const t = kst(); const info = S.todayInfo(t.y, t.mo, t.d);
-  let mine = '', sip = null, myid = '';
-  if (me?.res) { const r = S.readSaju(me); sip = S.sipsinOf(r.char.ganji[0], info.ganji[0]);
-    myid = r.char.id; mine = `<a class="mycard" href="#/saju" style="background:${grad(r.char.palette)}"><div><small>내 일주</small><b>${r.char.ganji} ${esc(r.char.name)}</b><span>${esc(r.char.oneLiner)}</span></div><i>›</i></a>`; }
+  const me = store.get().me; const S = await saju(); const t = kst(); const info = S.todayInfo(t.y, t.mo, t.d);
+  const all = S.allChars();
+  let my = null, sip = null;
+  if (me?.res) { const r = S.readSaju(me); my = all[r.charIndex]; sip = S.sipsinOf(r.char.ganji[0], info.ganji[0]); }
+  const dayIdx = Math.max(0, all.findIndex(c => c.ganji === info.ganji));
+  let quotes = Array.from({ length: 8 }, (_, k) => all[(dayIdx + k * 7) % 60]);
+  if (my) quotes = [my, ...quotes.filter(c => c.index !== my.index)].slice(0, 8);
   view.innerHTML = `
-  ${mine}
-  <a class="today" href="#/today"><div class="d"><small>${t.mo}월 ${t.d}일</small><b>${info.ko}일</b></div><div class="m"><strong>오늘의 운세</strong><span>${sip ? '내 일간에게 오늘은 ‘' + sip + '’의 기운' : '생일을 넣으면 내 일간으로 읽어 드려요'}</span></div><i>›</i></a>
   <div class="car"><div class="hero-row" id="car">
-    <a class="hero" href="#/saju" style="--bg:url(/img/ilju/${mine ? myid : 'gapja'}.webp)"><div class="tg">무료</div><div><h2>${me?.res ? '내 일주 이야기<br>다시 볼까?' : '내 일주는<br>어떤 캐릭터일까?'}</h2><p>생일만 넣으면 만세력, 오행,<br>대운표까지 한 번에 알아봐요.</p></div><span class="go">${me?.res ? '내 결과 보기' : '무료 명식 확인하기'} →</span></a>
-    <a class="hero" href="#/tarot/today" style="--bg:url(/deck/m17-star.webp)"><div class="tg">오늘의 타로</div><div><h2>하루 한 장,<br>별이 건네는 말</h2><p>카드를 섞고 한 장을 뒤집어 보세요.</p></div><span class="go">카드 뽑기 →</span></a>
-    <a class="hero" href="#/match" style="--bg:url(/img/ilju/byeongja.webp)"><div class="tg">궁합</div><div><h2>우리,<br>잘 맞을까?</h2><p>합과 충, 오행으로 읽는 두 사람의 케미.</p></div><span class="go">궁합 보기 →</span></a>
-    <a class="hero" href="#/ask" style="--bg:url(/deck/m18-moon.webp)"><div class="tg">상담</div><div><h2>요즘 마음에<br>걸리는 일이 있나요?</h2><p>고민을 적고 타로와 사주로 짚어 봐요.</p></div><span class="go">고민 털어놓기 →</span></a>
-  </div><button class="arw l" aria-label="이전">‹</button><button class="arw r" aria-label="다음">›</button><div class="dots" id="dots"></div></div>
-  <div class="quick">
-    <a href="#/saju"><i>命</i><span>만세력</span></a><a href="#/today"><i>☀</i><span>오늘 운세</span></a><a href="#/tarot"><i>✦</i><span>타로</span></a><a href="#/match"><i>合</i><span>궁합</span></a><a href="#/chars"><i>六</i><span>일주 60</span></a>
+    <a class="hero light" href="#/saju"><div class="tg">무료</div><div><h2>${my ? '내 일주 이야기' : '내 일주 캐릭터'}</h2><p>${my ? '만세력과 대운표,<br>상세 풀이를 다시 봐요.' : '성향부터 연애, 재물, 직업까지<br>생일 하나로 알아봐요.'}</p></div><span class="go">${my ? '내 결과 다시 보기' : '무료 명식 확인하기'} <i>→</i></span><img class="hd" src="/img/dosa.webp" alt="신통 도사"></a>
+    <a class="hero" href="#/tarot/today" style="--bg:url(/deck/m17-star.webp)"><div class="tg">오늘의 타로</div><div><h2>하루 한 장,<br>별이 건네는 말</h2><p>카드를 섞고 한 장을 뒤집어 보세요.</p></div><span class="go">카드 뽑기 <i>→</i></span></a>
+    <a class="hero" href="#/match" style="--bg:url(/img/ilju/byeongja.webp)"><div class="tg">궁합</div><div><h2>우리,<br>잘 맞을까?</h2><p>합과 충, 오행으로 읽는<br>두 사람의 케미.</p></div><span class="go">궁합 보기 <i>→</i></span></a>
+    <a class="hero" href="#/tarot/reunion" style="--bg:url(/deck/m18-moon.webp)"><div class="tg">재회·속마음</div><div><h2>그 사람 마음,<br>지금 어디쯤일까?</h2><p>다섯 장으로 읽는 속마음과 조언.</p></div><span class="go">5장 뽑기 <i>→</i></span></a>
+    <a class="hero" href="#/today" style="--bg:url(/img/ilju/gapja.webp)"><div class="tg">오늘의 운세</div><div><h2>${info.ko}일,<br>${info.animal}의 날</h2><p>오늘의 일진과 내 일간이<br>만나면 어떤 하루일까요?</p></div><span class="go">오늘 보기 <i>→</i></span></a>
+  </div><button class="arw l" aria-label="이전 추천">‹</button><button class="arw r" aria-label="다음 추천">›</button><div class="dots" id="dots"></div></div>
+
+  <a class="promo" href="#/saju"><img src="/img/t/${my ? my.id : 'gyeongjin'}.webp" alt=""><div><b>${my ? esc(my.name) : '내 일주 캐릭터, 그림부터 볼래?'}</b><span>${my ? my.ko + '일주 · ' + esc(my.oneLiner) : '생일만 넣으면 60캐릭터 중 나를 닮은 그림을 찾아 줘요'}</span></div><em class="ybtn">${my ? '다시 보기' : '일주 보기'}</em></a>
+
+  <div class="promo two"><img src="/img/t/${all[dayIdx].id}.webp" alt=""><div><b>오늘 하루, 어떻게 흐를까?</b><span>${info.ko}일${sip ? ' · 내 일간에겐 ‘' + sip + '’' : ' · 무료 운세와 타로'}</span></div><a class="rbtn" href="#/today">운세</a><a class="rbtn" href="#/tarot/today">타로</a></div>
+
+  <div class="duo">
+    <a class="duo-l" href="#/chars"><div class="th"><img src="/img/t/gapja.webp" alt=""><img src="/img/t/jeongmyo.webp" alt=""><span class="pill">60가지</span></div><b>일주 캐릭터</b><small>갑자부터 계해까지 ›</small></a>
+    <div class="duo-r"><a href="#/stems">일간 10가지 도령 <i>›</i></a><a href="#/cards">타로 78장 카드 뜻 <i>›</i></a><a class="fr" href="#/match"><div class="th"><img src="/img/t/byeongin.webp" alt=""><img src="/img/t/eulchuk.webp" alt=""><img src="/img/t/imsin.webp" alt=""><span class="pill">무료</span></div><b>궁합 무료로 보기 <i>›</i></b></a></div>
   </div>
-  ${sec('요즘 제일 궁금한 건?', ['#/tarot', '모두 보기'])}
-  <div class="rows">${['love', 'reunion', 'money', 'career', 'exam', 'yesno'].map(i => { const g = T.genreById(i); return `<a class="row" href="#/tarot/${i}"><span class="ic">${TG[i][0]}</span><span class="tx"><b>${g.label} 타로</b><small>${TG[i][1]} · ${g.spread.length}장</small></span><span class="tag">무료</span><i>›</i></a>`; }).join('')}</div>
-  ${sec('무료로 알아보기')}
-  <div class="rows">
-    <a class="row" href="#/saju"><span class="ic">🧭</span><span class="tx"><b>내 명식과 대운표</b><small>생일로 여덟 글자와 10년 흐름표 확인</small></span><span class="tag">무료</span><i>›</i></a>
-    <a class="row" href="#/chars"><span class="ic">🎎</span><span class="tx"><b>일주 60캐릭터</b><small>갑자부터 계해까지 이름과 이야기</small></span><span class="tag">무료</span><i>›</i></a>
-    <a class="row" href="#/match"><span class="ic">💞</span><span class="tx"><b>우리 궁합</b><small>합·충·오행 관계로 읽는 케미</small></span><span class="tag">무료</span><i>›</i></a>
-  </div>
-  ${sec('일주 60캐릭터', ['#/chars', '모두 보기'])}
-  <div class="strip">${S.allChars().slice(0, 20).map(c => `<a href="#/char/${c.index}"><img src="/img/t/${c.id}.webp" alt="${esc(c.name)}" loading="lazy"><b>${c.ko}</b></a>`).join('')}</div>
-  ${DISC}`;
+
+  <a class="askrow" href="#/ask"><img src="/img/dosa.webp" alt=""><b>도사에게 내 고민 묻기</b><span class="pill">무료</span></a>
+
+  ${sec('요즘 제일 궁금한 건 뭐야?', ['#/all', '모두 보기'])}
+  <div id="topicbox">${topicBox('인기')}</div>
+
+  ${sec('신통 도사와 무료로 알아보기', ['#/free', '모두 보기'])}
+  <div class="hs">${FREE.map(([a, b, h]) => `<a class="fcard" href="${h}"><b>${a}</b><span class="pill">무료</span><p>${b}</p></a>`).join('')}</div>
+
+  ${sec('도사가 일주에게 남긴 한마디')}
+  <div class="hs">${quotes.map(c => `<a class="qcard" href="#/char/${c.index}"><p>${esc(c.oneLiner)}<br>${esc(c.name)}, ${esc(c.nickname)}. 강점은 ${esc(c.strengths.join(', '))}.</p><span class="more">더 읽기</span><small>${c.ko}일주에게</small></a>`).join('')}</div>
+
+  ${sec('무료 계산기와 사주 가이드')}
+  <div class="glist">${GUIDE.map(([a, h]) => `<a href="${h}"><span>${a}</span><i>→</i></a>`).join('')}</div>
+  ${FOOT}`;
+  bindTopics($('#topicbox'));
   const car = $('#car'), n = car.children.length, dots = $('#dots');
-  dots.innerHTML = Array.from({ length: n }, (_, i) => '<i></i>').join('');
+  dots.innerHTML = Array.from({ length: n }, (_, i) => `<button aria-label="${i + 1}번째 추천"></button>`).join('');
   const cur = () => Math.round(car.scrollLeft / car.clientWidth);
   const mark = () => [...dots.children].forEach((d, i) => d.classList.toggle('on', i === cur()));
   const to = i => car.scrollTo({ left: ((i % n) + n) % n * car.clientWidth, behavior: 'smooth' });
   car.addEventListener('scroll', mark, { passive: true }); mark();
+  [...dots.children].forEach((d, i) => d.onclick = () => to(i));
   document.querySelector('.arw.l').onclick = () => to(cur() - 1); document.querySelector('.arw.r').onclick = () => to(cur() + 1);
-  clearInterval(window.__car); window.__car = setInterval(() => { if (location.hash.replace('#', '') === '/' || !location.hash) to(cur() + 1); }, 5000);
+  clearInterval(window.__car); window.__car = setInterval(() => { if (document.getElementById('car') === car) to(cur() + 1); else clearInterval(window.__car); }, 5500);
 }, 'home');
 
 /* ---------- 사주 입력/결과 ---------- */
@@ -297,11 +348,43 @@ route(/^\/me$/, async () => {
   const d = $('#delme'); if (d) d.onclick = () => { if (confirm('저장된 생일 정보를 지울까요?')) { store.set({ me: null }); go(); } };
 }, 'me');
 
+route(/^\/all$/, async () => {
+  view.innerHTML = '<a class="muted" href="#/">← 홈</a><h1 style="margin:6px 0 14px">요즘 제일 궁금한 건 뭐야?</h1>' + TCATS.slice(1).map(c => `<h2 style="margin:22px 0 10px;font-size:18px">${c}</h2><div class="tgrid">${TOPICS.filter(x => x.c === c).map(topicCard).join('')}</div>`).join('');
+}, 'home');
+
+/* ---------- 무료 모음 / 일간 10 / 카드 사전 ---------- */
+route(/^\/free$/, async () => {
+  view.innerHTML = `<a class="muted" href="#/">← 홈</a><h1 style="margin:6px 0 14px">신통 도사와 무료로 알아보기</h1><div class="glist">${FREE.map(([a, b, h]) => `<a href="${h}"><span><b>${a}</b><small>${b}</small></span><i>→</i></a>`).join('')}</div>${FOOT}`;
+}, 'home');
+
+route(/^\/stems$/, async () => {
+  const S = await saju(); const all = S.allChars();
+  view.innerHTML = `<a class="muted" href="#/">← 홈</a><h1 style="margin:6px 0 4px">일간 10가지</h1><p class="muted" style="margin:0 0 14px">일간은 사주에서 ‘나’를 뜻하는 글자예요. 갑목부터 계수까지 눌러서 읽어 보세요.</p>`
+    + S.stemList().map((s, i) => `<details class="acc" ${i === 0 ? 'open' : ''}><summary><span><b>${s.hanja} ${s.stem}${s.element}</b> · ${esc(s.title)}</span></summary><div class="in prose"><img class="simg" src="/img/stem/${s.id}.webp" alt="${esc(s.title)}" loading="lazy"><p class="muted">${s.element}(${s.yinyang}) · ${esc(s.motif)}</p>${s.samples.map(q => `<blockquote>${esc(q)}</blockquote>`).join('')}<p class="muted" style="margin-bottom:8px">${s.stem}${s.element} 일간의 일주</p><div class="chips">${all.filter(c => c.ganji[0] === s.hanja).map(c => `<a class="chip" href="#/char/${c.index}">${c.ko}</a>`).join('')}</div></div></details>`).join('')
+    + `<a class="btn" href="#/saju" style="margin-top:14px">내 일간 찾기</a>${FOOT}`;
+}, 'saju');
+
+route(/^\/cards$/, async () => {
+  const T = await tarot();
+  const SU = [['all', '전체'], ['major', '메이저'], ['wands', '완드'], ['cups', '컵'], ['swords', '소드'], ['pentacles', '펜타클']];
+  const draw = k => T.CARDS.filter(c => k === 'all' || (c.suit || 'major') === k).map(c => `<a class="dc" href="#/card/${c.id}"><img src="${deck(c.id)}" alt="${esc(c.ko)}" loading="lazy"><span>${esc(c.ko)}</span></a>`).join('');
+  view.innerHTML = `<a class="muted" href="#/tarot">← 타로와 운세</a><h1 style="margin:6px 0 4px">타로 78장 카드 뜻</h1><p class="muted" style="margin:0 0 12px">카드를 누르면 정방향과 역방향 풀이가 나와요.</p><div class="tchips" id="su">${SU.map(([k, l], i) => `<button class="tchip ${i ? '' : 'on'}" data-k="${k}">${l}</button>`).join('')}</div><div class="dgrid" id="dg">${draw('all')}</div>`;
+  $('#su').onclick = e => { const b = e.target.closest('button'); if (!b) return; [...$('#su').children].forEach(x => x.classList.toggle('on', x === b)); $('#dg').innerHTML = draw(b.dataset.k); };
+}, 'tarot');
+
+route(/^\/card\/([a-z0-9-]+)$/, async m => {
+  const T = await tarot(); const c = T.cardById(m[1]); if (!c) return (location.hash = '#/cards');
+  const lib = await T.load(); const d = lib.cards[c.id] || {};
+  const side = (s, label) => { const x = d[s]; if (!x) return ''; const g = x.general || {};
+    return `<details class="acc" ${s === 'upright' ? 'open' : ''}><summary>${label}</summary><div class="in"><p class="ckw" style="margin-bottom:10px">${(x.keywords || []).map(k => '#' + esc(k)).join(' ')}</p><p>${esc(g.line || '')}</p>${(g.detail || []).map(p => `<p>${esc(p)}</p>`).join('')}${g.advice ? `<p class="note">💡 ${esc(g.advice)}</p>` : ''}${[['love', '연애'], ['money', '재물'], ['career', '직업']].map(([k, l]) => x[k]?.line ? `<p><b>${l}</b> · ${esc(x[k].line)}</p>` : '').join('')}</div></details>`; };
+  view.innerHTML = `<a class="muted" href="#/cards">← 카드 사전</a><div class="cardtop"><img src="${deck(c.id)}" alt="${esc(c.ko)}"><div><h1>${esc(c.ko)}</h1><p class="muted">${esc(c.en || '')}</p><a class="chip" href="#/tarot/today" style="display:inline-block;margin-top:10px">오늘의 타로 뽑기</a></div></div>${side('upright', '정방향')}${side('reversed', '역방향')}<p class="disc">${esc(T.DISCLAIMER)}</p>`;
+}, 'tarot');
+
 /* ---------- 상담 ---------- */
 route(/^\/ask$/, async () => {
   const topics = [['love', '💗', '연애'], ['reunion', '🌙', '재회·속마음'], ['money', '🪙', '재물'], ['career', '💼', '직업·이직'], ['exam', '📖', '시험·합격'], ['life', '🔮', '인생 고민']];
   let pick = 'love';
-  view.innerHTML = `<h1>무엇이 궁금하세요?</h1><p class="muted">고민을 적으면 맞는 타로를 뽑아 드리고, 내 사주 흐름도 함께 볼 수 있어요.</p>
+  view.innerHTML = `<div class="dosa-say"><img src="/img/dosa.webp" alt="신통 도사"><div class="bub">어서 오게.<br>요즘 마음에 걸리는 일이 무엇인가?</div></div><h1>무엇이 궁금하세요?</h1><p class="muted">고민을 적으면 맞는 타로를 뽑아 드리고, 내 사주 흐름도 함께 볼 수 있어요.</p>
   <div class="chips" style="margin-top:14px" id="tp">${topics.map(([k, e, l]) => `<button class="chip ${k === pick ? 'on' : ''}" data-k="${k}">${e} ${l}</button>`).join('')}</div>
   <label class="f">고민 적기</label><textarea id="aq" maxlength="300" placeholder="예) 요즘 이직을 고민하는데 지금 움직여도 될까요?"></textarea>
   <button class="btn gold" id="ago" style="margin-top:16px">타로 뽑으며 상담하기</button>
