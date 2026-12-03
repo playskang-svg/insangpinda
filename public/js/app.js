@@ -392,7 +392,7 @@ async function sajuCtx() {
 const askBubble = h => `<div class="chat"><div class="me-b">${esc(h.q)}</div><div class="do-b"><img src="/img/dosa.webp" alt="신통 도사"><div>${h.a.map(p => `<p>${esc(p)}</p>`).join('')}</div></div></div>`;
 
 route(/^\/ask$/, async () => {
-  let pick = 'love', left = null, limit = 2, ready = true;
+  let pick = 'love', left = null, limit = 2, ready = true, tester = false;
   const hist = () => store.get().asks || [];
   const me = store.get().me;
   view.innerHTML = `<div class="dosa-say"><img src="/img/dosa.webp" alt="신통 도사"><div class="bub">어서 와요.<br>요즘 마음에 걸리는 일이 무엇인가요?</div></div>
@@ -410,12 +410,13 @@ route(/^\/ask$/, async () => {
   const paint = () => {
     if (!ready) { cnt.textContent = '지금은 도사 상담을 준비 중이에요. 타로로 먼저 뽑아 보세요.'; btn.disabled = true; return; }
     if (left === null) { cnt.textContent = '남은 질문을 확인하지 못했어요. 잠시 뒤 다시 열어 주세요.'; btn.disabled = true; return; }
+    if (tester) { cnt.textContent = '테스터 인증됨: 질문 횟수 제한이 없어요.'; btn.disabled = false; return; }
     cnt.textContent = left > 0 ? `오늘 ${left}번 더 물어볼 수 있어요 (하루 ${limit}번)` : '오늘 질문을 모두 썼어요. 내일 다시 물어봐 주세요.';
     btn.disabled = left <= 0;
   };
   $('#tp').onclick = e => { const b = e.target.closest('button'); if (!b) return; pick = b.dataset.k; [...$('#tp').children].forEach(x => x.classList.toggle('on', x === b)); };
   $('#atar').onclick = () => { sessionStorage.setItem('insang.q', $('#aq').value.trim()); location.hash = '#/tarot/' + pick; };
-  try { const r = await (await fetch('/api/ask')).json(); left = r.left; limit = r.limit; ready = r.ready !== false; } catch { left = null; }
+  try { const r = await (await fetch('/api/ask')).json(); left = r.left; limit = r.limit; ready = r.ready !== false; tester = !!r.tester; } catch { left = null; }
   paint();
   btn.onclick = async () => {
     const q = $('#aq').value.trim(); if ([...q].length < 5) return toast('고민을 조금만 더 적어 주세요');
@@ -451,10 +452,14 @@ function openMenu() {
   <p class="sh-lb">둘러보기</p>
   <div class="rows"><a class="row" href="#/today"><span class="tx"><b>오늘의 운세</b></span><i>›</i></a><a class="row" href="#/tarot"><span class="tx"><b>타로</b></span><i>›</i></a><a class="row" href="#/chars"><span class="tx"><b>일주 60캐릭터</b></span><i>›</i></a></div>
   <p class="sh-lb">도움말</p>
-  <div class="rows"><div class="row"><span class="tx"><b>개인정보는 이 기기에만 저장돼요</b><small>생일과 타로 기록은 서버로 보내지 않아요. 로그인 없이 쓸 수 있어요.</small></span></div></div></aside>`;
+  <div class="rows"><a class="row" id="shtst" href="#"><span class="tx"><b>테스터 인증</b><small id="shtsts">등록된 휴대폰 번호로 인증해요</small></span><i>›</i></a><div class="row"><span class="tx"><b>개인정보는 이 기기에만 저장돼요</b><small>생일과 타로 기록은 서버로 보내지 않아요. 로그인 없이 쓸 수 있어요.</small></span></div></div></aside>`;
   sheet.className = 'open';
   const close = () => { sheet.className = ''; };
-  sheet.querySelector('.sh-bg').onclick = close; $('#shx').onclick = close; sheet.querySelectorAll('a.row').forEach(a => a.addEventListener('click', close));
+  sheet.querySelector('.sh-bg').onclick = close; $('#shx').onclick = close; sheet.querySelectorAll('a.row:not(#shtst)').forEach(a => a.addEventListener('click', close));
+  fetch('/api/tester').then(r => r.json()).then(r => { if (r.tester) $('#shtsts').textContent = '인증됨: 모든 기능을 제한 없이 볼 수 있어요'; }).catch(() => {});
+  $('#shtst').onclick = async e => { e.preventDefault(); const p = prompt('테스터로 등록된 휴대폰 번호를 입력해 주세요'); if (!p) return;
+    try { const res = await fetch('/api/tester', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: p }) }); const r = await res.json();
+      if (r.tester) { $('#shtsts').textContent = '인증됨: 모든 기능을 제한 없이 볼 수 있어요'; toast('테스터로 인증됐어요'); if (location.hash === '#/ask') go(); } else toast(res.status === 429 ? '시도가 너무 많아요. 내일 다시 해 주세요' : '등록된 번호가 아니에요'); } catch { toast('인증하지 못했어요. 잠시 뒤 다시 해 주세요'); } };
   const d = $('#shdel'); if (d) d.onclick = () => { if (confirm('저장된 생일 정보를 지울까요?')) { store.set({ me: null }); close(); go(); } };
 }
 document.querySelector('.top-btn').addEventListener('click', e => { e.preventDefault(); openMenu(); });

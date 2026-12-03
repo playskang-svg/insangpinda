@@ -38,6 +38,29 @@ async function usedCookie(env, day, used) {
   return `ask=${day}.${used}.${await hmac(secretOf(env), `ask:${day}.${used}`)}; Path=/; Max-Age=172800; HttpOnly; Secure; SameSite=Lax`;
 }
 
+// 테스터: env.TESTERS(쉼표로 나눈 휴대폰 번호)에 있는 번호를 한 번 입력하면 서명된 쿠키를 받는다.
+// 테스터는 질문 횟수 제한을 받지 않는다. 나중에 결제가 생기면 같은 표시로 결제 없이 열어 준다.
+const digits = s => String(s || '').replace(/\D/g, '');
+const testerList = env => String(env.TESTERS || '').split(',').map(digits).filter(d => d.length >= 10);
+const phoneTag = (env, d) => hmac(secretOf(env), 'tester:' + d);
+export async function isTester(req, env) {
+  const m = (req.headers.get('cookie') || '').match(/(?:^|;\s*)tst=([\w-]{20,40})/);
+  if (!m) return false;
+  for (const d of testerList(env)) if ((await phoneTag(env, d)) === m[1]) return true;
+  return false;
+}
+export async function handleTester(req, env) {
+  if (req.method === 'GET') return json({ tester: await isTester(req, env) });
+  if (req.method !== 'POST') return json({ error: 'method' }, 405);
+  const day = dayKey(), ip = req.headers.get('cf-connecting-ip') || 'local';
+  const tryKey = `try:${day}:${await hmac(secretOf(env), 'ip:' + ip)}`, tries = await kvCount(env, tryKey);
+  if (tries >= 10) return json({ error: 'too_many' }, 429);   // 번호 찍어 맞히기 방지
+  let body; try { body = JSON.parse((await req.text()).slice(0, 200)); } catch { return json({ error: 'bad_json' }, 400); }
+  const d = digits(body?.phone);
+  if (!testerList(env).includes(d)) { await kvBump(env, tryKey, tries); return json({ tester: false }, 403); }
+  return json({ tester: true }, 200, { 'set-cookie': `tst=${await phoneTag(env, d)}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax` });
+}
+
 function sajuContext(s) {
   const today = gz(s?.today);
   const pillars = Array.isArray(s?.pillars) ? s.pillars.slice(0, 4).map(gz) : [];
@@ -99,7 +122,8 @@ export async function handleAsk(req, env) {
   const fetchFn = env.__fetch || fetch;
   const day = dayKey();
   const used = await readUsed(req, env, day);
-  if (req.method === 'GET') return json({ limit: ASK_LIMIT, left: Math.max(0, ASK_LIMIT - used), ready: !!env.ANTHROPIC_API_KEY });
+  const tester = await isTester(req, env);
+  if (req.method === 'GET') return json({ limit: ASK_LIMIT, left: tester ? ASK_LIMIT : Math.max(0, ASK_LIMIT - used), tester, ready: !!env.ANTHROPIC_API_KEY });
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
   if (!env.ANTHROPIC_API_KEY) return json({ error: 'no_key' }, 503);
 
@@ -109,16 +133,17 @@ export async function handleAsk(req, env) {
   if ([...question].length < 5) return json({ error: 'too_short' }, 400);
   // 스스로를 해치려는 말: AI 를 부르지 않고 돌봄 문장과 상담전화를 안내한다(횟수 차감 없음)
   if (crisis(question)) return json({ care: true, paragraphs: [CARE, '지금 느끼는 마음을 가까운 사람이나 전문가에게 꼭 나눠 주세요. 도사도 손님이 오늘 밤을 무사히 보내기를 바라요.'], left: Math.max(0, ASK_LIMIT - used), limit: ASK_LIMIT });
-  if (used >= ASK_LIMIT) return json({ error: 'limit', left: 0, limit: ASK_LIMIT }, 429);
+  if (!tester && used >= ASK_LIMIT) return json({ error: 'limit', left: 0, limit: ASK_LIMIT }, 429);
 
   const ip = req.headers.get('cf-connecting-ip') || 'local';
   const ipKey = `ip:${day}:${await hmac(secretOf(env), 'ip:' + ip)}`, allKey = `all:${day}`;
   const [ipN, allN] = await Promise.all([kvCount(env, ipKey), kvCount(env, allKey)]);
-  if (ipN >= IP_LIMIT) return json({ error: 'limit', left: 0, limit: ASK_LIMIT }, 429);
-  if (allN >= (+env.ASK_DAILY_MAX || DAILY_MAX)) return json({ error: 'busy' }, 429);
+  if (!tester && ipN >= IP_LIMIT) return json({ error: 'limit', left: 0, limit: ASK_LIMIT }, 429);
+  if (!tester && allN >= (+env.ASK_DAILY_MAX || DAILY_MAX)) return json({ error: 'busy' }, 429);
 
   const out = await askClaude(env, { topic, question, saju: body?.saju }, fetchFn);
   if (out.error) { console.error('[ask]', out.error); return json({ error: 'ai' }, 502); }   // 실패는 횟수에서 빼지 않는다
+  if (tester) return json({ paragraphs: out.paragraphs, left: ASK_LIMIT, limit: ASK_LIMIT, tester: true });   // 테스터는 횟수를 세지 않는다
   await Promise.all([kvBump(env, ipKey, ipN), kvBump(env, allKey, allN)]);
   const now = used + 1;
   return json({ paragraphs: out.paragraphs, left: ASK_LIMIT - now, limit: ASK_LIMIT }, 200, { 'set-cookie': await usedCookie(env, day, now) });
@@ -128,6 +153,7 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.pathname === '/api/ask') return handleAsk(req, env);
+    if (url.pathname === '/api/tester') return handleTester(req, env);
     if (url.pathname.startsWith('/api/')) return json({ error: 'not_found' }, 404);
     return env.ASSETS.fetch(req);
   },

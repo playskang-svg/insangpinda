@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handleAsk, ASK_LIMIT } from '../src/worker.js';
+import { handleAsk, handleTester, ASK_LIMIT } from '../src/worker.js';
 
 const kv = () => { const m = new Map(); return { get: async k => m.get(k) ?? null, put: async (k, v) => { m.set(k, v); }, m }; };
 const mkEnv = (over = {}) => {
@@ -56,4 +56,20 @@ test('AI 실패는 횟수에서 빼지 않고, 키가 없으면 503', async () =
   const r = await handleAsk(post(Q), env); assert.equal(r.status, 502); assert.equal(r.headers.get('set-cookie'), null);
   assert.equal((await handleAsk(post(Q), mkEnv({ ANTHROPIC_API_KEY: '' }))).status, 503);
   assert.equal((await handleAsk(post({ topic: 'love', question: '음' }), mkEnv())).status, 400);
+});
+
+test('테스터는 번호 인증 뒤 횟수 제한 없이 묻는다', async () => {
+  const env = mkEnv({ TESTERS: '010-1111-2222, 01033334444' });
+  const tp = phone => new Request('http://x/api/tester', { method: 'POST', body: JSON.stringify({ phone }) });
+  assert.equal((await handleTester(tp('010-9999-0000'), env)).status, 403);
+  const ok = await handleTester(tp('010 1111 2222'), env); assert.equal(ok.status, 200);
+  const c = cookieOf(ok);
+  for (let i = 0; i < 5; i++) { const r = await handleAsk(post(Q, c), env); const j = await r.json(); assert.equal(r.status, 200); assert.equal(j.tester, true); }
+  assert.equal(env.calls.length, 5);
+  // 명단에서 빠지면 쿠키가 있어도 일반 손님
+  env.TESTERS = '01033334444';
+  assert.equal((await (await handleAsk(new Request('http://x/api/ask', { headers: { cookie: c } }), env)).json()).tester, false);
+  // 틀린 번호 10번이면 그날은 막는다
+  for (let i = 0; i < 10; i++) await handleTester(tp('0100000000' + (i % 10)), env);
+  assert.equal((await handleTester(tp('01033334444'), env)).status, 429);
 });
