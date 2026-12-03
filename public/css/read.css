@@ -95,3 +95,40 @@ ul.dots li:before{top:21px}
 .lgbox.in{flex-direction:row;justify-content:space-between;align-items:center;border-color:var(--line)}
 .lgme{display:flex;flex-direction:column;gap:3px}.lgme b{font-size:17px}.lgme small{font-size:12.5px;color:var(--sub);line-height:1.5}
 #lgout{flex:none;font-size:13px;padding:8px 12px;border:1px solid var(--line);border-radius:99px;color:var(--sub)}
+
+/* 봐 주는 이들 */
+.mbar{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:18px;background:var(--mb,#eee);margin-bottom:16px}
+.mbar img{width:46px;height:46px;object-fit:contain;flex:none}
+.mbar span{flex:1;display:flex;flex-direction:column;min-width:0}.mbar b{font-size:15.5px}.mbar small{font-size:12.5px;color:#4b5060}
+.mbar i{font-style:normal;font-size:20px;opacity:.5}
+.mchip{flex:0 0 104px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.mchip span{width:104px;height:104px;border-radius:26px;display:grid;place-items:center;overflow:hidden}
+.mchip img{width:88%;height:88%;object-fit:contain}
+.mchip b{font-size:14.5px;margin-top:4px}.mchip small{font-size:12px;color:var(--sub)}
+.mlist{display:flex;flex-direction:column;gap:12px}
+.mcard{display:flex;gap:14px;align-items:center;padding:14px;border-radius:22px;background:var(--paper);border:1px solid var(--line)}
+.mp{flex:none;width:96px;height:96px;border-radius:22px;display:grid;place-items:center}.mp img{width:86%;height:86%;object-fit:contain}
+.mt{display:flex;flex-direction:column;gap:2px;min-width:0}.mt small{font-size:12.5px;color:var(--indigo);font-weight:700}.mt b{font-family:var(--serif);font-size:19px}.mt p{margin:4px 0 0;font-size:13.5px;line-height:1.6;color:#4b5060}
+.mhero{display:flex;align-items:center;gap:8px;border-radius:28px;padding:18px 20px;margin:12px 0 14px}
+.mhero img{width:150px;height:150px;object-fit:contain;flex:none}.mhero small{font-weight:700;color:var(--indigo);font-size:13.5px}.mhero h1{font-size:28px;margin-top:4px}
+.tcard .ti.tm{display:grid;place-items:center}
+.tcard .ti.tm img{width:auto;height:92%;object-fit:contain;object-position:center}
+.hero.tj{background:linear-gradient(115deg,#f3e6c4 0%,#f7efdc 50%,#e6d5b0 100%)!important}
+/* 토정비결, 띠 운세, 사주 대목 */
+.gwae{position:relative;border-radius:26px;padding:24px 22px;background:linear-gradient(135deg,#3a2f22,#6b4a2a);color:#fff;overflow:hidden}
+.gwae img{position:absolute;right:-6px;bottom:-10px;width:118px;opacity:.95}
+.gwae small{font-size:13px;opacity:.85}.gwae b{display:block;font-family:var(--serif);font-size:25px;margin:4px 0 8px;padding-right:96px;line-height:1.35}
+.gwae p{margin:0;font-family:var(--read);font-size:15.5px;line-height:1.75;padding-right:100px;opacity:.95}
+.gwae .badges{padding-right:90px}
+.facts.three{grid-template-columns:repeat(3,1fr)}
+.acc summary .lv{font-family:var(--sans);font-size:12.5px;font-weight:700;padding:3px 11px;border-radius:99px;background:#eee6d4;color:#5b5140;margin-right:8px}
+.acc summary .lv5,.acc summary .lv4{background:#e3f1e8;color:#2a6b45}.acc summary .lv2,.acc summary .lv1{background:#f8dcdc;color:#a23a2e}
+.acc summary>span:first-child{flex:1}
+.acc summary:after{flex:none}
+.mine{font-style:normal;font-family:var(--sans);font-size:11.5px;font-weight:700;background:var(--indigo);color:#fff;border-radius:99px;padding:2px 8px;margin-left:6px}
+.minihero{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:20px;color:#fff}
+.minihero img{width:56px;height:56px;border-radius:14px;object-fit:cover;border:2px solid rgba(255,255,255,.6)}
+.minihero div{flex:1;display:flex;flex-direction:column}.minihero small{opacity:.85;font-size:12.5px}.minihero b{font-family:var(--serif);font-size:18px}.minihero i{font-style:normal;font-size:22px;opacity:.7}
+
+.tcard .ti.tm{display:block}
+.tcard .ti.tm img{position:absolute;left:0;top:5%;width:100%;height:95%;object-fit:contain;object-position:center bottom}

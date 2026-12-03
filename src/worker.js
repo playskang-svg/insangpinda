@@ -8,6 +8,7 @@ import { BRAND } from './brand.js';
 import { handlePay } from './pay.js';
 import { handleTarot } from './tarot.js';
 import { handleFortune } from './fortune.js';
+import { handleTojeong } from './tojeong-api.js';
 import { handleAuth, saveUser } from './auth.js';
 import { currentUser } from './session.js';
 import { walletStore, walletFromCookie } from './wallet.js';
@@ -204,6 +205,7 @@ export default {
       const res = await handlePay(req, url, config(env, url), env, await isTester(req, env));
       return res || json({ error: 'not_found' }, 404);
     }
+    if (url.pathname.startsWith('/api/tojeong/')) return (await handleTojeong(req, url, config(env, url), env, await isTester(req, env))) || json({ error: 'not_found' }, 404);
     if (url.pathname.startsWith('/api/fortune/')) return (await handleFortune(req, url, config(env, url), env, await isTester(req, env))) || json({ error: 'not_found' }, 404);
     if (url.pathname.startsWith('/api/tarot/')) return (await handleTarot(req, url, config(env, url), env, await isTester(req, env))) || json({ error: 'not_found' }, 404);
     if (url.pathname.startsWith('/api/')) return json({ error: 'not_found' }, 404);

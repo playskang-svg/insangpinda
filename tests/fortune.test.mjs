@@ -72,3 +72,18 @@ test('더한 타로 장르(인간관계·내 마음)도 부적 1장으로 상세
   }
   assert.equal(await tickets(env, j), 1);
 });
+
+test('토정비결: 괘 이름과 총운 앞부분은 무료, 열두 달 풀이는 부적 1장', async () => {
+  const env = mkEnv(), j = jar();
+  let r = await call(env, j, '/api/tojeong/free?code=163'); const f = await r.json();
+  assert.equal(r.status, 200); assert.ok(f.name && f.summary && f.head.length >= 200); assert.equal(f.parts.upper.n, 1); assert.equal(f.total, undefined); assert.equal(f.months, undefined);
+  assert.equal((await call(env, j, '/api/tojeong/free?code=999')).status, 400);
+  assert.equal((await call(env, j, '/api/tojeong/open', { method: 'POST', body: { code: '163', year: 2027 } })).status, 402);
+  await buy(env, j, 'b1');
+  r = await call(env, j, '/api/tojeong/open', { method: 'POST', body: { code: '163', year: 2027 } }); const d = await r.json();
+  assert.equal(r.status, 200); assert.equal(d.months.length, 12); assert.ok(d.months.every(m => m.length > 50)); assert.ok(d.total.length >= 2); assert.equal(d.tickets, 0);
+  assert.ok(d.total.join(' ').startsWith(f.head.slice(0, 40)));
+  for (const body of [{ code: '163', year: 2030 }, { code: '169', year: 2027 }, { code: 'abc', year: 2027 }]) assert.equal((await call(env, j, '/api/tojeong/open', { method: 'POST', body })).status, 400);
+  const t = jar(); await call(env, t, '/api/tester', { method: 'POST', body: { phone: '010-1111-2222' } });
+  assert.equal((await (await call(env, t, '/api/tojeong/open', { method: 'POST', body: { code: '111', year: 2026 } })).json()).paid, false);
+});

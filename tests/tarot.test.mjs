@@ -31,7 +31,7 @@ test('연애 타로 상세 풀이: 부적이 없으면 402, 있으면 1장 쓰�
   await buy(env, j); assert.equal(await tickets(env, j), 3);
   r = await call(env, j, '/api/tarot/open', { method: 'POST', body: LOVE }); const d = await r.json();
   assert.equal(r.status, 200); assert.equal(d.paid, true); assert.equal(d.tickets, 2);
-  assert.equal(d.chapters.find(c => c.id === 'summary').title, '도사 총평');
+  assert.equal(d.chapters.find(c => c.id === 'summary').title, '별님 총평');
   assert.deepEqual(d.chapters.find(c => c.id === 'summary').paragraphs, AI.split('\n\n'));
   assert.ok(d.chapters.find(c => c.id === 'cards').paragraphs.length >= 6);
   assert.ok(!JSON.stringify(d.chapters).includes('선생님'));

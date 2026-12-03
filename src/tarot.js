@@ -22,7 +22,7 @@ function keyOk(secret, id, k) {
 }
 
 export const isFreeGenre = g => !g.planId;   // 오늘의 타로, 예/아니오
-const TITLES = { cards: '카드별 풀이', flow: '전체 흐름', timing: '언제, 무엇을', caution: '조심할 점', summary: '도사 총평' };
+const TITLES = { cards: '카드별 풀이', flow: '전체 흐름', timing: '언제, 무엇을', caution: '조심할 점', summary: '별님 총평' };
 
 // 화면에 주는 장: 표지·맺음(선생님 이름이 들어가는 장)은 빼고 다섯 장만
 function chapters(args, ai) {
