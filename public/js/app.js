@@ -160,6 +160,7 @@ const TOPICS = [
   { c: ['인기', '사주', '돈/일'], t: '내 재물운', d: '일주로 보는 돈 그릇과 새는 곳', h: '#/saju/money', i: '/img/ilju/muo.webp' },
   { c: ['사주', '돈/일'], t: '직업과 적성', d: '어떤 일에서 힘이 나는 사람인지', h: '#/saju/job', i: '/img/ilju/gyeongo.webp' },
   { c: ['사주', '운세'], t: '2027년 운세', d: '정미년이 내 일주에 들어오는 모양', h: '#/saju/y2027', i: '/img/ilju/jeongmi.webp' },
+  { c: ['사주'], t: '사주핀다 AI', d: 'AI 사주 선생님이 풀어 주는 더 깊은 사주 풀이', h: 'https://saju.pinda.kr/?utm_source=insang&utm_medium=referral&utm_campaign=saju_card', i: '/img/ilju/byeongin.webp', pill: '바로가기 ↗', ext: 1 },
   { c: ['사주'], t: '오행 보완', d: '많은 기운과 모자란 기운, 채우는 법', h: '#/ohaeng', m: 'myeong' },
   { c: ['사주'], t: '일주 60캐릭터', d: '갑자부터 계해까지 이름과 이야기', h: '#/chars', i: '/img/ilju/gapja.webp' },
   { c: ['사주'], t: '일간 10가지', d: '갑목부터 계수까지, 사주에서의 나', h: '#/stems', i: '/img/ilju/eulchuk.webp' },
@@ -179,7 +180,7 @@ const TOPICS = [
   { c: ['타로'], t: '인생 고민 종합', d: '켈틱 크로스 10장으로 길게 보기', h: '#/tarot/life', i: '/deck/m21-world.webp', pill: '부적 1장' },
 ];
 const TCATS = ['인기', '사주', '운세', '타로', '연애', '돈/일'];
-const topicCard = x => { const m = x.m && masterById(x.m); return `<a class="tcard" href="${x.h}"><div class="ti ${m ? 'tm' : ''}" ${m ? `style="background:${m.bg}"` : ''}><img src="${m ? m.img : x.i}" alt="" loading="lazy"><span class="pill">${x.pill || '무료'}</span></div><b>${x.t}</b><p>${x.d}</p></a>`; };
+const topicCard = x => { const m = x.m && masterById(x.m); return `<a class="tcard" href="${x.h}"${x.ext ? ' target="_blank" rel="noopener"' : ''}><div class="ti ${m ? 'tm' : ''}" ${m ? `style="background:${m.bg}"` : ''}><img src="${m ? m.img : x.i}" alt="" loading="lazy"><span class="pill">${x.pill || '무료'}</span></div><b>${x.t}</b><p>${x.d}</p></a>`; };
 const topicBox = cat => `<div class="tchips">${TCATS.map(c => `<button class="tchip ${c === cat ? 'on' : ''}" data-c="${c}">${c}</button>`).join('')}</div><div class="tgrid">${TOPICS.filter(x => x.c.includes(cat)).slice(0, 6).map(topicCard).join('')}</div>`;
 const bindTopics = box => { box.onclick = e => { const b = e.target.closest('.tchip'); if (!b) return; box.innerHTML = topicBox(b.dataset.c); }; };
 const sec = (t, more) => `<div class="sec"><h2>${t}</h2>${more ? `<a href="${more[0]}">${more[1]} ›</a>` : ''}</div>`;
