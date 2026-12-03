@@ -1,11 +1,11 @@
 // 인생핀다 사주 Worker: /api/ask (신통 도사 상담, Claude) 만 처리하고 나머지는 정적 파일.
-// 한 사람(기기)당 하루 ASK_LIMIT 회. 횟수는 서명된 쿠키에 담고, KV(ASK_KV)가 있으면 IP·전체 하루 상한도 건다.
+// 무료(서비스) 질문은 한 사람(기기)당 통틀어 ASK_LIMIT 회. 횟수는 서명된 쿠키에 담고, KV(ASK_KV)로 IP·전체 하루 상한도 건다.
 // AI 에는 고민 글과 사주 여덟 글자(간지)만 보낸다. 이름·생년월일은 받지도 보내지도 않는다.
 import { crisis } from './taro/worry.js';
 import { CARE } from './taro/frames.js';
 import { FORBIDDEN } from './taro/check-text.js';
 
-export const ASK_LIMIT = 2;          // 한 사람당 하루 질문 수
+export const ASK_LIMIT = 2;          // 한 사람당 무료(서비스) 질문 수. 날이 바뀌어도 다시 채워지지 않는다
 const IP_LIMIT = 20;                 // 같은 IP 하루 상한(공용 와이파이 고려)
 const DAILY_MAX = 500;               // 사이트 전체 하루 상한(비용 안전장치). env.ASK_DAILY_MAX 로 바꿈
 const DEFAULT_MODEL = 'claude-sonnet-5-5';
@@ -28,14 +28,14 @@ async function hmac(secret, text) {
 }
 const secretOf = env => String(env.ASK_SECRET || env.ANTHROPIC_API_KEY || 'insang-dev-only');
 
-// 쿠키 ask=<날짜>.<횟수>.<서명>. 날짜가 오늘이 아니거나 서명이 틀리면 0회로 본다.
-async function readUsed(req, env, day) {
-  const m = (req.headers.get('cookie') || '').match(/(?:^|;\s*)ask=(\d{4}-\d{2}-\d{2})\.(\d{1,2})\.([\w-]{20,40})/);
-  if (!m || m[1] !== day) return 0;
-  return (await hmac(secretOf(env), `ask:${m[1]}.${m[2]}`)) === m[3] ? Math.min(+m[2], 99) : 0;
+// 쿠키 askn=<횟수>.<서명>. 서명이 틀리면 0회로 본다. 1년 유지.
+async function readUsed(req, env) {
+  const m = (req.headers.get('cookie') || '').match(/(?:^|;\s*)askn=(\d{1,2})\.([\w-]{20,40})/);
+  if (!m) return 0;
+  return (await hmac(secretOf(env), `askn:${m[1]}`)) === m[2] ? Math.min(+m[1], 99) : 0;
 }
-async function usedCookie(env, day, used) {
-  return `ask=${day}.${used}.${await hmac(secretOf(env), `ask:${day}.${used}`)}; Path=/; Max-Age=172800; HttpOnly; Secure; SameSite=Lax`;
+async function usedCookie(env, used) {
+  return `askn=${used}.${await hmac(secretOf(env), `askn:${used}`)}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax`;
 }
 
 // 테스터: env.TESTERS(쉼표로 나눈 휴대폰 번호)에 있는 번호를 한 번 입력하면 서명된 쿠키를 받는다.
@@ -121,7 +121,7 @@ async function kvBump(env, key, n) { if (env.ASK_KV) await env.ASK_KV.put(key, S
 export async function handleAsk(req, env) {
   const fetchFn = env.__fetch || fetch;
   const day = dayKey();
-  const used = await readUsed(req, env, day);
+  const used = await readUsed(req, env);
   const tester = await isTester(req, env);
   if (req.method === 'GET') return json({ limit: ASK_LIMIT, left: tester ? ASK_LIMIT : Math.max(0, ASK_LIMIT - used), tester, ready: !!env.ANTHROPIC_API_KEY });
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
@@ -146,7 +146,7 @@ export async function handleAsk(req, env) {
   if (tester) return json({ paragraphs: out.paragraphs, left: ASK_LIMIT, limit: ASK_LIMIT, tester: true });   // 테스터는 횟수를 세지 않는다
   await Promise.all([kvBump(env, ipKey, ipN), kvBump(env, allKey, allN)]);
   const now = used + 1;
-  return json({ paragraphs: out.paragraphs, left: ASK_LIMIT - now, limit: ASK_LIMIT }, 200, { 'set-cookie': await usedCookie(env, day, now) });
+  return json({ paragraphs: out.paragraphs, left: ASK_LIMIT - now, limit: ASK_LIMIT }, 200, { 'set-cookie': await usedCookie(env, now) });
 }
 
 export default {

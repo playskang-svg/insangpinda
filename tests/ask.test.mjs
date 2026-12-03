@@ -12,7 +12,7 @@ const post = (body, cookie) => new Request('http://x/api/ask', { method: 'POST',
 const cookieOf = res => (res.headers.get('set-cookie') || '').split(';')[0];
 const Q = { topic: 'career', question: '이직해도 될까요? 고민이에요', saju: { today: '辛亥', pillars: ['庚午', '辛巳', '庚辰', '癸未'], elements: [0, 2, 2, 3, 1], daeun: '丁丑', gender: '남성' } };
 
-test('하루 두 번까지만 답하고 세 번째는 막는다', async () => {
+test('무료 질문은 통틀어 두 번까지만 답하고 세 번째는 막는다(쿠키에 날짜가 없어 다음 날도 그대로)', async () => {
   const env = mkEnv();
   let r = await handleAsk(post(Q), env); let j = await r.json();
   assert.equal(r.status, 200); assert.equal(j.left, ASK_LIMIT - 1); assert.deepEqual(j.paragraphs, ['첫 문단이에요.', '둘째 문단이에요.']);
@@ -22,12 +22,13 @@ test('하루 두 번까지만 답하고 세 번째는 막는다', async () => {
   assert.equal(env.calls.length, 2);
   const g = await (await handleAsk(new Request('http://x/api/ask', { headers: { cookie: c } }), env)).json();
   assert.equal(g.left, 0);
+  assert.match(c, /^askn=2\./); assert.ok(!/\d{4}-\d{2}-\d{2}/.test(c));
 });
 
 test('쿠키 횟수를 고치면 서명이 틀려 0회로 본다(대신 IP 상한이 막는다)', async () => {
   const env = mkEnv();
   const c = cookieOf(await handleAsk(post(Q), env));
-  const forged = c.replace(/\.1\./, '.0.');
+  const forged = c.replace(/=1\./, '=0.');
   const g = await (await handleAsk(new Request('http://x/api/ask', { headers: { cookie: forged } }), env)).json();
   assert.equal(g.left, ASK_LIMIT);
   for (let i = 0; i < 25; i++) await handleAsk(post(Q), env);

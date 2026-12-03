@@ -405,13 +405,13 @@ route(/^\/ask$/, async () => {
     <button class="btn ghost" id="atar" style="margin-top:10px">타로로 뽑아 보기</button>
   </div>
   ${me?.res ? '' : '<p class="note">생일을 등록해 두면 도사가 내 일주에 맞춰 답해요. <a href="#/saju" style="text-decoration:underline">내 사주 등록하기</a></p>'}
-  <p class="disc">적어 주신 고민과 사주 여덟 글자(간지)만 답변을 만들기 위해 전송되고, 이름과 생년월일은 보내지 않아요. 하루에 한 사람당 ${limit}번까지 물어볼 수 있어요. 의료·법률·투자 판단은 꼭 전문가와 상의해 주세요.</p>`;
+  <p class="disc">적어 주신 고민과 사주 여덟 글자(간지)만 답변을 만들기 위해 전송되고, 이름과 생년월일은 보내지 않아요. 도사에게 묻는 무료 질문은 한 사람당 ${limit}번까지예요. 의료·법률·투자 판단은 꼭 전문가와 상의해 주세요.</p>`;
   const btn = $('#ago'), cnt = $('#cnt');
   const paint = () => {
     if (!ready) { cnt.textContent = '지금은 도사 상담을 준비 중이에요. 타로로 먼저 뽑아 보세요.'; btn.disabled = true; return; }
     if (left === null) { cnt.textContent = '남은 질문을 확인하지 못했어요. 잠시 뒤 다시 열어 주세요.'; btn.disabled = true; return; }
     if (tester) { cnt.textContent = '테스터 인증됨: 질문 횟수 제한이 없어요.'; btn.disabled = false; return; }
-    cnt.textContent = left > 0 ? `오늘 ${left}번 더 물어볼 수 있어요 (하루 ${limit}번)` : '오늘 질문을 모두 썼어요. 내일 다시 물어봐 주세요.';
+    cnt.textContent = left > 0 ? `무료 질문이 ${left}번 남았어요 (모두 ${limit}번)` : `무료 질문 ${limit}번을 모두 썼어요. 타로는 계속 무료로 뽑을 수 있어요.`;
     btn.disabled = left <= 0;
   };
   $('#tp').onclick = e => { const b = e.target.closest('button'); if (!b) return; pick = b.dataset.k; [...$('#tp').children].forEach(x => x.classList.toggle('on', x === b)); };
@@ -433,7 +433,7 @@ route(/^\/ask$/, async () => {
     } else {
       wait.remove();
       if (status === 429 && r?.error === 'limit') left = 0;
-      toast(r?.error === 'limit' ? '오늘 질문을 모두 썼어요' : r?.error === 'busy' ? '오늘은 상담이 많아 마감됐어요' : r?.error === 'too_short' ? '고민을 조금만 더 적어 주세요' : '답을 받지 못했어요. 잠시 뒤 다시 물어봐 주세요');
+      toast(r?.error === 'limit' ? '무료 질문을 모두 썼어요' : r?.error === 'busy' ? '오늘은 상담이 많아 마감됐어요' : r?.error === 'too_short' ? '고민을 조금만 더 적어 주세요' : '답을 받지 못했어요. 잠시 뒤 다시 물어봐 주세요');
     }
     paint();
   };
