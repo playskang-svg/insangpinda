@@ -1,5 +1,5 @@
 // 브랜드·주소·상품·가격은 이 파일에만 둔다.
-export const BRAND = { name: '인생핀다 사주', host: 'insang.pinda.kr', origin: 'https://insang.pinda.kr', ticket: '부적' };
+export const BRAND = { name: '인생핀다 사주', host: 'insang.pinda.kr', origin: 'https://insang.pinda.kr', ticket: '부적', cookies: { session: 'ip_sess' } };
 
 // 이용권(부적) 상품. 도사 질문 1회 = 부적 1장. days = 유효기간(일). firstOnly = 첫 구매 한 번만.
 export const PLANS = [

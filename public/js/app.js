@@ -576,7 +576,7 @@ route(/^\/shop$/, async () => {
       <li>부적은 도사 질문(무료 2번을 다 쓴 뒤), 타로 상세 풀이, 자미두수·태국 점성술의 도사 풀이에 1장씩 쓰여요. 한 번 연 타로 풀이는 다시 볼 때 부적을 쓰지 않아요.</li><li>사주, 오늘의 운세, 궁합, 타로 카드 고르기와 한 줄 풀이, 오늘의 타로, 예/아니오, 자미두수 명반과 태국 점성술의 기본 풀이는 계속 무료예요.</li>
       <li>부적은 구매일로부터 1년 동안 쓸 수 있어요. 7일 자유 이용권은 구매 후 7일 동안 쓸 수 있어요.</li>
       <li>한 번도 쓰지 않은 부적은 구매 후 7일 안에 전액 환불돼요. 일부를 썼다면 쓴 만큼(1장 680원 기준)을 빼고 환불돼요.</li>
-      <li>부적은 구매한 기기의 브라우저에 연결돼요. 브라우저 기록을 지워 부적이 보이지 않으면 문의해 주세요.</li>
+      <li>로그인하면 부적이 계정에 저장돼 다른 기기에서도 쓸 수 있어요. 로그인하지 않으면 구매한 기기의 브라우저에만 연결돼요.</li>
     </ul>
     <p class="disc"><a href="#/terms">이용약관</a> · <a href="#/refund">환불 안내</a> · <a href="#/privacy">개인정보처리방침</a></p>`;
     view.querySelector('.plans').onclick = e => { const b = e.target.closest('.plan'); if (!b) return; const ag = $('#agree').checked; sel = b.dataset.p; draw(); $('#agree').checked = ag; };
@@ -616,22 +616,23 @@ route(/^\/refund$/, async () => { view.innerHTML = legal('환불 안내', '2026�
 route(/^\/terms$/, async () => {
   view.innerHTML = legal('이용약관', '2026년 12월 3일', `
 <h3>제1조 (목적)</h3><p>이 약관은 애드블스(이하 "회사")가 제공하는 인생핀다 사주 서비스(https://insang.pinda.kr, 이하 "서비스")의 이용 조건과 절차, 회사와 이용자의 권리·의무 및 책임 사항을 정하는 것을 목적으로 합니다.</p>
-<h3>제2조 (정의)</h3><p><strong>서비스</strong>: 회사가 제공하는 사주·타로·운세 콘텐츠와 상담 서비스를 말합니다.<br><strong>이용자</strong>: 이 약관에 따라 서비스를 이용하는 사람을 말합니다. 서비스는 회원가입 없이 이용합니다.<br><strong>신통 도사</strong>: 이용자의 고민에 답하는 상담 캐릭터입니다. AI로 만든 캐릭터이며 실제 인물이 아니고, 답변은 AI가 사주 계산값을 바탕으로 작성합니다.<br><strong>부적(이용권)</strong>: 신통 도사에게 추가로 질문하거나 타로 상세 풀이, 자미두수·태국 점성술의 도사 풀이를 여는 데 쓰는 유료 이용권을 말합니다.<br><strong>타로 상세 풀이</strong>: 이용자가 뽑은 카드를 바탕으로 회사가 미리 작성한 글을 조합하고 도사 총평을 더해 제공하는 유료 디지털 콘텐츠를 말합니다.</p>
+<h3>제2조 (정의)</h3><p><strong>서비스</strong>: 회사가 제공하는 사주·타로·운세 콘텐츠와 상담 서비스를 말합니다.<br><strong>이용자</strong>: 이 약관에 따라 서비스를 이용하는 회원과 비회원을 말합니다. 서비스는 로그인 없이도 이용할 수 있습니다.<br><strong>회원</strong>: 카카오 또는 구글 계정으로 로그인해 서비스를 이용하는 사람을 말합니다.<br><strong>신통 도사</strong>: 이용자의 고민에 답하는 상담 캐릭터입니다. AI로 만든 캐릭터이며 실제 인물이 아니고, 답변은 AI가 사주 계산값을 바탕으로 작성합니다.<br><strong>부적(이용권)</strong>: 신통 도사에게 추가로 질문하거나 타로 상세 풀이, 자미두수·태국 점성술의 도사 풀이를 여는 데 쓰는 유료 이용권을 말합니다.<br><strong>타로 상세 풀이</strong>: 이용자가 뽑은 카드를 바탕으로 회사가 미리 작성한 글을 조합하고 도사 총평을 더해 제공하는 유료 디지털 콘텐츠를 말합니다.</p>
 <h3>제3조 (약관의 효력과 변경)</h3><p>이 약관은 서비스 화면에 게시함으로써 효력이 발생합니다. 회사는 관련 법령을 위반하지 않는 범위에서 약관을 변경할 수 있으며, 변경 시 적용일과 변경 사유를 적용일 7일 전부터 서비스 화면에 공지합니다. 이용자에게 불리한 변경은 30일 전에 공지합니다.</p>
 <h3>제4조 (서비스의 제공)</h3><p>회사는 만세력과 일주 풀이, 오늘의 운세, 타로, 궁합, 신통 도사 상담을 제공합니다. 서비스는 연중무휴 24시간 제공함을 원칙으로 하되, 시스템 점검, 설비 장애, 통신 두절, 천재지변 등 불가피한 사유가 있으면 일시 중단될 수 있습니다.</p>
-<h3>제5조 (무료 이용과 부적)</h3><p>만세력과 일주 풀이, 오늘의 운세, 궁합, 타로 카드 뽑기와 한 줄 풀이, 오늘의 타로와 예/아니오 상세 풀이는 무료입니다. 신통 도사 상담은 한 사람(기기)당 2회까지 무료이며, 무료 범위는 회사 정책에 따라 바뀔 수 있습니다.</p><p>자미두수 명반과 태국 점성술의 기본 풀이는 무료입니다. 무료 횟수를 모두 쓴 뒤의 도사 질문 1회, 타로 상세 풀이 1회, 자미두수 또는 태국 점성술의 도사 풀이 1회를 여는 데 각각 부적 1장을 씁니다. 답변이나 풀이를 받지 못한 경우에는 부적이 쓰이지 않습니다. 한 번 연 타로 상세 풀이는 연 기기에서 다시 볼 때 부적을 쓰지 않습니다.</p><p>부적은 구매일로부터 1년 동안, 7일 자유 이용권으로 받은 부적은 구매 후 7일 동안 유효하며, 유효기간이 지난 부적은 소멸합니다. 유효기간이 먼저 끝나는 부적부터 쓰입니다.</p><p>부적은 구매한 기기의 브라우저에 연결됩니다. 브라우저 기록을 지우거나 기기를 바꿔 부적이 보이지 않으면 문의처로 요청해 주세요. 결제 내역을 확인한 뒤 다시 연결해 드립니다.</p>
+<h3>제5조 (무료 이용과 부적)</h3><p>만세력과 일주 풀이, 오늘의 운세, 궁합, 타로 카드 뽑기와 한 줄 풀이, 오늘의 타로와 예/아니오 상세 풀이는 무료입니다. 신통 도사 상담은 한 사람(기기)당 2회까지 무료이며, 무료 범위는 회사 정책에 따라 바뀔 수 있습니다.</p><p>자미두수 명반과 태국 점성술의 기본 풀이는 무료입니다. 무료 횟수를 모두 쓴 뒤의 도사 질문 1회, 타로 상세 풀이 1회, 자미두수 또는 태국 점성술의 도사 풀이 1회를 여는 데 각각 부적 1장을 씁니다. 답변이나 풀이를 받지 못한 경우에는 부적이 쓰이지 않습니다. 한 번 연 타로 상세 풀이는 연 기기에서 다시 볼 때 부적을 쓰지 않습니다.</p><p>부적은 구매일로부터 1년 동안, 7일 자유 이용권으로 받은 부적은 구매 후 7일 동안 유효하며, 유효기간이 지난 부적은 소멸합니다. 유효기간이 먼저 끝나는 부적부터 쓰입니다.</p><p>로그인하지 않고 산 부적은 구매한 기기의 브라우저에 연결됩니다. 로그인하면 그 기기의 부적과 연 풀이가 계정으로 옮겨져 다른 기기에서도 쓸 수 있습니다. 브라우저 기록을 지우거나 기기를 바꿔 부적이 보이지 않으면 문의처로 요청해 주세요. 결제 내역을 확인한 뒤 다시 연결해 드립니다.</p>
 <h3>제6조 (결제와 환불)</h3><p>부적의 결제는 페이앱(PayApp)을 통한 신용카드, 계좌이체, 휴대폰 결제 등으로 이루어집니다.</p>${REFUND_HTML}
 <h3>제7조 (이용자의 의무)</h3><p>이용자는 서비스를 자동화된 수단으로 과도하게 호출하거나 시스템에 부하를 주는 행위, 서비스의 콘텐츠를 무단으로 복제·배포하거나 상업적으로 이용하는 행위, 타인의 명예를 훼손하거나 불법적인 목적으로 서비스를 이용하는 행위, 회사의 사전 동의 없이 서비스를 영리 목적으로 재판매하는 행위를 해서는 안 됩니다.</p>
 <h3>제8조 (서비스 내용의 성격과 책임의 한계)</h3><p>서비스가 제공하는 모든 해석과 조언은 전통 이론에 기반한 참고 정보이며, 미래를 확정적으로 예측하거나 보증하지 않습니다. 서비스는 의료·법률·세무·투자 등 전문 자격을 요하는 조언을 제공하지 않으며, 이를 대체할 수 없습니다.</p><p>이용자가 서비스의 해석을 근거로 내린 결정과 그 결과에 대한 책임은 이용자 본인에게 있습니다. 회사는 천재지변, 불가항력, 이용자의 귀책 사유로 발생한 손해에 대해 책임을 지지 않습니다.</p>
 <h3>제9조 (저작권)</h3><p>서비스에 게시된 글, 이미지, 디자인 등 회사가 제작한 콘텐츠의 저작권은 회사에 있습니다. 이용자는 개인적·비상업적 목적으로 열람하고 출처를 밝혀 공유할 수 있으나, 회사의 사전 동의 없이 복제·전송·배포·2차 저작물 작성을 할 수 없습니다. 신통 도사의 답변은 이용자가 자유롭게 활용할 수 있습니다.</p>
-<h3>제10조 (이용 제한)</h3><p>회사는 이용자가 제7조의 의무를 위반한 경우 사전 통지 후 서비스 이용을 제한할 수 있습니다. 다만 긴급한 경우 사후에 통지할 수 있습니다.</p>
+<h3>제10조 (회원 탈퇴와 이용 제한)</h3><p>회원은 언제든지 문의처로 탈퇴를 요청할 수 있으며, 회사는 지체 없이 처리합니다. 회사는 이용자가 제7조의 의무를 위반한 경우 사전 통지 후 서비스 이용을 제한할 수 있습니다. 다만 긴급한 경우 사후에 통지할 수 있습니다.</p>
 <h3>제11조 (개인정보 보호)</h3><p>회사는 이용자의 개인정보를 관련 법령에 따라 보호하며, 자세한 내용은 <a href="#/privacy" style="text-decoration:underline">개인정보처리방침</a>에서 정합니다.</p>
 <h3>제12조 (분쟁 해결)</h3><p>서비스 이용과 관련해 분쟁이 발생한 경우 회사와 이용자는 성실히 협의해 해결합니다. 협의가 이루어지지 않을 경우 관할 법원은 민사소송법에 따릅니다. 이 약관은 대한민국 법령에 따라 해석됩니다.</p>`);
 }, 'me');
 route(/^\/privacy$/, async () => {
   view.innerHTML = legal('개인정보처리방침', '2026년 12월 3일', `
-<p>애드블스(이하 "회사")는 인생핀다 사주 서비스(https://insang.pinda.kr)를 운영하며, 이용자의 개인정보를 소중히 다루고 관련 법령을 지킵니다. 서비스는 회원가입과 로그인 없이 이용합니다.</p>
+<p>애드블스(이하 "회사")는 인생핀다 사주 서비스(https://insang.pinda.kr)를 운영하며, 이용자의 개인정보를 소중히 다루고 관련 법령을 지킵니다. 서비스는 로그인 없이도 이용할 수 있습니다.</p>
 <h3>1. 처리하는 정보와 목적</h3>
+<p><strong>카카오 로그인: 카카오 회원번호(고유 식별값), 닉네임 / 구글 로그인: 구글 계정의 고유 식별값, 이름, 이메일</strong><br>회원 식별과 로그인, 부적과 연 풀이를 계정에 연결하는 데 씁니다. 로그인은 선택입니다.</p>
 <p><strong>생년월일, 태어난 시간, 성별</strong><br>만세력과 일주 풀이, 오늘의 운세, 궁합 계산에 씁니다. 계산은 이용자의 기기에서 이루어지고, 입력값은 이용자 기기의 브라우저에만 저장되며 회사 서버로 전송하지 않습니다.</p>
 <p><strong>자미두수 명반(별의 배치)과 태국 점성술의 태어난 요일 별, 함께 보고 싶은 이야기</strong><br>도사 풀이를 열 때 답변을 만들기 위해 서버를 거쳐 AI 서비스로 전송합니다. 생년월일은 전송하지 않으며, 풀이는 회사 서버에 저장하지 않고 이용자 기기에만 기록됩니다.</p>
 <p><strong>신통 도사 상담 질문과 사주 여덟 글자(간지), 성별</strong><br>답변을 만들기 위해 서버를 거쳐 AI 서비스로 전송합니다. 이름과 생년월일은 전송하지 않으며, 질문과 답변은 회사 서버에 저장하지 않고 이용자 기기에만 기록됩니다.</p>
@@ -640,9 +641,9 @@ route(/^\/privacy$/, async () => {
 <p><strong>쿠키</strong><br>무료 질문 사용 횟수와 이용권 지갑을 이 기기에 연결하기 위해 씁니다.</p>
 <p><strong>접속 IP 주소</strong><br>과도한 호출을 막기 위해 알아볼 수 없게 바꾼 값으로 하루 사용 횟수만 셉니다.</p>
 <h3>2. 보유 및 이용 기간</h3>
-<p>결제 기록: 「전자상거래 등에서의 소비자보호에 관한 법률」에 따라 5년 보관합니다.<br>이용권 지갑과 부적 사용 기록: 부적의 유효기간이 끝난 뒤 결제 기록과 같은 기간 보관합니다.<br>부적으로 연 타로 상세 풀이: 연 날로부터 365일 보관한 뒤 삭제합니다.<br>IP 기반 하루 사용 횟수: 2일 뒤 자동 삭제합니다.<br>기기에 저장된 생일, 타로 기록, 상담 기록: 메뉴의 "저장된 생년정보 삭제" 또는 브라우저 기록 삭제로 이용자가 직접 지울 수 있습니다.</p>
+<p>회원 정보: 회원 탈퇴 시까지. 탈퇴를 요청하면 지체 없이 파기합니다.<br>결제 기록: 「전자상거래 등에서의 소비자보호에 관한 법률」에 따라 5년 보관합니다.<br>이용권 지갑과 부적 사용 기록: 부적의 유효기간이 끝난 뒤 결제 기록과 같은 기간 보관합니다.<br>부적으로 연 타로 상세 풀이: 연 날로부터 365일 보관한 뒤 삭제합니다.<br>IP 기반 하루 사용 횟수: 2일 뒤 자동 삭제합니다.<br>기기에 저장된 생일, 타로 기록, 상담 기록: 메뉴의 "저장된 생년정보 삭제" 또는 브라우저 기록 삭제로 이용자가 직접 지울 수 있습니다.</p>
 <h3>3. 처리 위탁 및 국외 이전</h3>
-<p>Cloudflare, Inc. (미국): 서비스 서버 운영, 결제·이용권 데이터 저장<br>(주)유디아이디 페이앱: 부적 결제 처리(상품명, 결제 금액 전달)<br>Anthropic, PBC (미국): 신통 도사 답변과 타로 상세 풀이의 도사 총평 생성. 질문 내용과 사주 여덟 글자, 성별, 뽑은 카드가 전송되며 이름과 생년월일은 전송하지 않습니다.</p>
+<p>Cloudflare, Inc. (미국): 서비스 서버 운영, 결제·이용권 데이터 저장<br>(주)유디아이디 페이앱: 부적 결제 처리(상품명, 결제 금액 전달)<br>(주)카카오, Google LLC: 소셜 로그인 인증<br>Anthropic, PBC (미국): 신통 도사 답변과 타로 상세 풀이의 도사 총평 생성. 질문 내용과 사주 여덟 글자, 성별, 뽑은 카드가 전송되며 이름과 생년월일은 전송하지 않습니다.</p>
 <h3>4. 제3자 제공</h3><p>회사는 위 처리 위탁 외에 이용자의 개인정보를 제3자에게 제공하지 않습니다. 다만 법령에 따라 요구되는 경우는 예외입니다.</p>
 <h3>5. 이용자의 권리</h3><p>이용자는 언제든지 자신의 정보 열람, 정정, 삭제, 처리 정지를 요청할 수 있습니다. 아래 문의처로 요청하시면 지체 없이 처리합니다.</p>
 <h3>6. 파기 방법</h3><p>보유 기간이 끝나거나 목적이 달성된 정보는 복구할 수 없는 방법으로 지체 없이 삭제합니다.</p>
@@ -811,29 +812,56 @@ route(/^\/ask$/, async () => {
 
 /* ---------- 마이페이지 메뉴 ---------- */
 const sheet = document.createElement('div'); sheet.id = 'sheet'; document.body.append(sheet);
+let AUTH = null;
+async function loadAuth() { try { AUTH = await (await fetch('/api/auth/me')).json(); } catch { AUTH = null; } return AUTH; }
+const KAKAO_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#191600" d="M12 3.6c-5 0-9 3.1-9 7 0 2.5 1.7 4.700 4.200 5.900l-.9 3.300c-.1.300.2.500.5.300l3.900-2.600c.4 0 .9.100 1.300.100 5 0 9-3.100 9-7s-4-7-9-7z"/></svg>';
+const GOOGLE_ICON = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.300c0-.800-.1-1.500-.2-2.300H12v4.300h5.900c-.3 1.400-1 2.500-2.200 3.300v2.800h3.600c2.100-1.900 3.300-4.800 3.300-8.100z"/><path fill="#34A853" d="M12 23c3 0 5.500-1 7.300-2.700l-3.600-2.800c-1 .700-2.300 1.100-3.700 1.100-2.900 0-5.300-1.900-6.200-4.600H2.100v2.900C3.900 20.500 7.700 23 12 23z"/><path fill="#FBBC05" d="M5.800 14c-.2-.700-.4-1.400-.4-2.100s.1-1.400.4-2.100V6.900H2.100C1.400 8.400 1 10.100 1 11.900s.4 3.500 1.100 5l3.700-2.900z"/><path fill="#EA4335" d="M12 5.300c1.600 0 3.100.600 4.200 1.700l3.200-3.200C17.500 2 15 1 12 1 7.700 1 3.900 3.500 2.100 6.900l3.700 2.900c.9-2.600 3.300-4.500 6.200-4.500z"/></svg>';
+function loginBox(a) {
+  if (a?.user) return `<div class="lgbox in"><div class="lgme"><b>${esc(a.user.name || '회원')}님</b><small>${a.user.provider === 'kakao' ? '카카오' : '구글'} 계정으로 로그인했어요. 부적과 연 풀이가 계정에 연결돼요.</small></div><button id="lgout">로그아웃</button></div>`;
+  const p = a?.providers || {};
+  if (!p.kakao && !p.google) return '<div class="lgbox"><p class="muted" style="margin:0;text-align:center">로그인은 곧 열려요. 지금은 로그인 없이 모든 기능을 쓸 수 있어요.</p></div>';
+  const back = encodeURIComponent('/' + (location.hash || '#/'));
+  return `<div class="lgbox">
+    ${p.kakao ? `<span class="lgtip">⚡ 카카오로 3초 만에 빠르게 로그인!</span><a class="lgkakao" href="/api/auth/kakao/start?returnTo=${back}">${KAKAO_ICON}<span>카카오로 계속하기</span></a>` : ''}
+    ${p.google ? `${p.kakao ? '<div class="lgor"><span>다른 방법으로</span></div>' : ''}<div class="lgalt"><a class="lground" href="/api/auth/google/start?returnTo=${back}" aria-label="구글로 로그인">${GOOGLE_ICON}</a></div>` : ''}
+    <p class="lgnote">로그인하면 부적과 연 풀이가 계정에 저장돼 다른 기기에서도 쓸 수 있어요.</p></div>`;
+}
 function openMenu() {
   const me = store.get().me; const n = (store.get().tarot || []).length;
   sheet.innerHTML = `<div class="sh-bg"></div><aside class="sh"><div class="sh-top"><b>마이페이지</b><button id="shx" aria-label="닫기">✕</button></div>
   <p class="sh-lb">내 정보</p>
-  <div class="rows"><a class="row" href="#/shop"><span class="tx"><b>이용권</b><small>내 부적 ${WALLET?.tickets ?? 0}장 · 도사 질문 1회에 1장</small></span><i>›</i></a><a class="row" href="#/me"><span class="tx"><b>내 결과</b><small>사주와 타로 기록 ${n ? n + '건' : ''}</small></span><i>›</i></a>
+  <div class="rows"><a class="row" href="#/shop"><span class="tx"><b>이용권</b><small>내 부적 ${WALLET?.tickets ?? 0}장</small></span><i>›</i></a><a class="row" href="#/me"><span class="tx"><b>내 결과</b><small>사주와 타로 기록 ${n ? n + '건' : ''}</small></span><i>›</i></a>
   <a class="row" href="#/saju"><span class="tx"><b>내 명식·대운표</b><small>일주 캐릭터와 만세력 보기</small></span><i>›</i></a>
   <a class="row" href="#/match"><span class="tx"><b>궁합</b><small>두 사람의 일주 케미</small></span><i>›</i></a></div>
+  <div id="lgwrap">${loginBox(AUTH)}</div>
   <div class="bd"><div class="bi">📅</div><div class="tx"><small>저장된 생년정보</small><b>${me?.date ? esc(me.date) + (me.time && !me.noTime ? ' ' + esc(me.time) : '') : '없음'}</b></div>${me?.date ? '<button id="shdel">🗑 삭제</button>' : ''}</div>
   <p class="sh-lb">둘러보기</p>
   <div class="rows"><a class="row" href="#/today"><span class="tx"><b>오늘의 운세</b></span><i>›</i></a><a class="row" href="#/tarot"><span class="tx"><b>타로</b></span><i>›</i></a><a class="row" href="#/ziwei"><span class="tx"><b>자미두수</b></span><i>›</i></a><a class="row" href="#/thai"><span class="tx"><b>태국 점성술</b></span><i>›</i></a><a class="row" href="#/chars"><span class="tx"><b>일주 60캐릭터</b></span><i>›</i></a></div>
   <p class="sh-lb">도움말</p>
-  <div class="rows"><a class="row" id="shtst" href="#"><span class="tx"><b>테스터 인증</b><small id="shtsts">등록된 휴대폰 번호로 인증해요</small></span><i>›</i></a><div class="row"><span class="tx"><b>개인정보는 이 기기에만 저장돼요</b><small>생일과 타로 기록은 서버로 보내지 않아요. 로그인 없이 쓸 수 있어요.</small></span></div></div></aside>`;
+  <div class="rows"><a class="row" href="#/terms"><span class="tx"><b>이용약관</b></span><i>›</i></a><a class="row" href="#/privacy"><span class="tx"><b>개인정보처리방침</b></span><i>›</i></a><a class="row" href="#/refund"><span class="tx"><b>환불 안내</b></span><i>›</i></a>
+  <div class="row"><span class="tx"><b>생일은 이 기기에만 저장돼요</b><small>생일과 타로 기록은 서버로 보내지 않아요.</small></span></div></div></aside>`;
   sheet.className = 'open';
   const close = () => { sheet.className = ''; };
-  sheet.querySelector('.sh-bg').onclick = close; $('#shx').onclick = close; sheet.querySelectorAll('a.row:not(#shtst)').forEach(a => a.addEventListener('click', close));
-  fetch('/api/tester').then(r => r.json()).then(r => { if (r.tester) $('#shtsts').textContent = '인증됨: 모든 기능을 제한 없이 볼 수 있어요'; }).catch(() => {});
-  $('#shtst').onclick = async e => { e.preventDefault(); const p = prompt('테스터로 등록된 휴대폰 번호를 입력해 주세요'); if (!p) return;
-    try { const res = await fetch('/api/tester', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: p }) }); const r = await res.json();
-      if (r.tester) { $('#shtsts').textContent = '인증됨: 모든 기능을 제한 없이 볼 수 있어요'; toast('테스터로 인증됐어요'); if (location.hash === '#/ask') go(); } else toast(res.status === 429 ? '시도가 너무 많아요. 내일 다시 해 주세요' : '등록된 번호가 아니에요'); } catch { toast('인증하지 못했어요. 잠시 뒤 다시 해 주세요'); } };
+  sheet.querySelector('.sh-bg').onclick = close; $('#shx').onclick = close; sheet.querySelectorAll('a.row').forEach(a => a.addEventListener('click', close));
+  const bindLogin = () => { const o = $('#lgout'); if (o) o.onclick = async () => { try { await fetch('/api/auth/logout', { method: 'POST' }); } catch {} await loadAuth(); $('#lgwrap').innerHTML = loginBox(AUTH); bindLogin(); toast('로그아웃했어요'); }; };
+  bindLogin();
+  loadAuth().then(a => { const w = $('#lgwrap'); if (w) { w.innerHTML = loginBox(a); bindLogin(); } });
   const d = $('#shdel'); if (d) d.onclick = () => { if (confirm('저장된 생일 정보를 지울까요?')) { store.set({ me: null }); close(); go(); } };
 }
 document.querySelector('.top-btn').addEventListener('click', e => { e.preventDefault(); openMenu(); });
+
+// 테스터 인증(메뉴에는 없음): 주소 끝에 #/tester 를 붙여 연다. 인증한 기기에서 로그인하면 계정에도 남는다.
+route(/^\/tester$/, async () => {
+  let on = false; try { on = (await (await fetch('/api/tester')).json()).tester; } catch {}
+  view.innerHTML = `<h1>테스터 인증</h1><p class="lead">${on ? '이 기기는 테스터로 인증돼 있어요. 모든 기능을 부적 없이 볼 수 있어요.' : '등록된 휴대폰 번호를 넣으면 이 기기에서 모든 기능을 부적 없이 볼 수 있어요.'}</p>
+  ${on ? '<a class="btn" href="#/">홈으로</a>' : '<div class="card"><label class="f" style="margin-top:0">휴대폰 번호</label><input type="text" id="tph" inputmode="numeric" placeholder="010-0000-0000"><button class="btn" id="tgo" style="margin-top:16px">인증하기</button></div>'}`;
+  const b = $('#tgo'); if (b) b.onclick = async () => {
+    try { const res = await fetch('/api/tester', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: $('#tph').value }) }); const r = await res.json();
+      if (r.tester) { toast('테스터로 인증됐어요'); loadWallet(); go(); } else toast(res.status === 429 ? '시도가 너무 많아요. 내일 다시 해 주세요' : '등록된 번호가 아니에요'); } catch { toast('인증하지 못했어요. 잠시 뒤 다시 해 주세요'); } };
+}, 'me');
+
+if (new URLSearchParams(location.search).get('login') === 'fail') { history.replaceState(null, '', '/' + location.hash); setTimeout(() => toast('로그인하지 못했어요. 잠시 뒤 다시 해 주세요'), 600); }
+loadAuth();
 loadWallet();
 go();
 })();
-

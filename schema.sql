@@ -12,3 +12,8 @@ CREATE INDEX IF NOT EXISTS ledger_wallet ON ledger (wallet_id, bucket);
 -- 부적으로 연 타로 상세 풀이: 다시 볼 때는 부적을 쓰지 않는다. data.ai = 저장된 도사 총평
 CREATE TABLE IF NOT EXISTS readings (id TEXT PRIMARY KEY, wallet_id TEXT, genre TEXT NOT NULL, picks TEXT NOT NULL, question TEXT, created_at TEXT NOT NULL, data TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS readings_wallet ON readings (wallet_id, created_at);
+
+-- 로그인 회원(카카오·구글). 타로핀다와 같은 모양. data.walletId = 계정에 묶인 이용권 지갑
+CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, provider TEXT NOT NULL, provider_id TEXT, data TEXT NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS users_provider ON users (provider, provider_id) WHERE provider_id IS NOT NULL;
+CREATE TABLE IF NOT EXISTS login_log (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, provider TEXT, name TEXT, at TEXT NOT NULL, country TEXT);

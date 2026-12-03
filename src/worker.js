@@ -8,6 +8,8 @@ import { BRAND } from './brand.js';
 import { handlePay } from './pay.js';
 import { handleTarot } from './tarot.js';
 import { handleFortune } from './fortune.js';
+import { handleAuth, saveUser } from './auth.js';
+import { currentUser } from './session.js';
 import { walletStore, walletFromCookie } from './wallet.js';
 
 export const ASK_LIMIT = 2;          // 한 사람당 무료(서비스) 질문 수. 날이 바뀌어도 다시 채워지지 않는다
@@ -132,6 +134,8 @@ export function config(env, url) {
     secret: trim(env.ASK_SECRET),
     payOn: env.PAYMENT_ENABLED === '1',
     testKey: trim(env.REPORT_TEST_KEY),
+    kakao: { id: trim(env.KAKAO_REST_API_KEY), secret: trim(env.KAKAO_CLIENT_SECRET) },
+    google: { id: trim(env.GOOGLE_CLIENT_ID), secret: trim(env.GOOGLE_CLIENT_SECRET) },
     payapp: { userid: trim(env.PAYAPP_USER_ID), linkkey: trim(env.PAYAPP_LINK_KEY), linkval: trim(env.PAYAPP_LINK_VAL), apiKey: trim(env.PAYAPP_API_KEY) },
   };
 }
@@ -139,7 +143,9 @@ export function config(env, url) {
 export async function handleAsk(req, env) {
   const fetchFn = env.__fetch || fetch;
   const day = dayKey(), nowIso = new Date().toISOString();
-  const used = await readUsed(req, env);
+  // 로그인한 회원은 무료 질문 횟수가 계정에도 남는다(기기를 바꿔도 다시 채워지지 않게)
+  const me = env.DB && trim(env.ASK_SECRET) ? await currentUser(config(env, new URL(req.url)), env.DB, req) : null;
+  const used = Math.max(await readUsed(req, env), me?.askUsed || 0);
   const tester = await isTester(req, env);
   const wid = env.DB ? walletFromCookie(trim(env.ASK_SECRET), req) : null;
   const wallet = wid ? walletStore(env.DB) : null;
@@ -180,6 +186,7 @@ export async function handleAsk(req, env) {
   if (spent) return json({ paragraphs: out.paragraphs, left: 0, limit: ASK_LIMIT, tickets, paid: true });
   await Promise.all([kvBump(env, ipKey, ipN), kvBump(env, allKey, allN)]);
   const now = used + 1;
+  if (me) { me.askUsed = now; await saveUser(env.DB, me); }
   return json({ paragraphs: out.paragraphs, left: ASK_LIMIT - now, limit: ASK_LIMIT, tickets }, 200, { 'set-cookie': await usedCookie(env, now) });
 }
 
@@ -192,6 +199,7 @@ export default {
     if (url.protocol === 'http:' && !local && url.pathname !== FEEDBACK) { url.protocol = 'https:'; return new Response(null, { status: 301, headers: { location: url.toString() } }); }
     if (url.pathname === '/api/ask') return handleAsk(req, env);
     if (url.pathname === '/api/tester') return handleTester(req, env);
+    if (url.pathname.startsWith('/api/auth/')) return (await handleAuth(req, url, config(env, url), env)) || json({ error: 'not_found' }, 404);
     if (url.pathname === '/api/wallet' || url.pathname.startsWith('/api/order') || url.pathname.startsWith('/api/pay/')) {
       const res = await handlePay(req, url, config(env, url), env, await isTester(req, env));
       return res || json({ error: 'not_found' }, 404);
