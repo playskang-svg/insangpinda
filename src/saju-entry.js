@@ -39,7 +39,7 @@ export function readSaju({ y, mo, d, h = null, mi = 0, gender = '' }) {
   };
 }
 export const charPage = idx => characters[idx].page;
-export const allChars = () => characters.map(c => ({ index: c.index, ganji: c.ganji, ko: c.ko, name: c.name, nickname: c.nickname, animal: c.animal, element: c.element, oneLiner: c.oneLiner, palette: c.palette }));
+export const allChars = () => characters.map(c => ({ id: c.id, index: c.index, ganji: c.ganji, ko: c.ko, name: c.name, nickname: c.nickname, animal: c.animal, element: c.element, oneLiner: c.oneLiner, palette: c.palette }));
 export const charAt = idx => { const c = characters[idx]; return { ...c, page: undefined }; };
 
 // 오늘의 일진

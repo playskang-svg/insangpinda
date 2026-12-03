@@ -63,17 +63,18 @@ const TG = { today: ['☀️', '하루 한 장'], yesno: ['❔', '한 장으로 
 const sec = (t, more) => `<div class="sec"><h2>${t}</h2>${more ? `<a href="${more[0]}">${more[1]} ›</a>` : ''}</div>`;
 route(/^\/$/, async () => {
   const me = store.get().me; const S = await saju(); const T = await tarot(); const t = kst(); const info = S.todayInfo(t.y, t.mo, t.d);
-  let mine = '', sip = null;
+  let mine = '', sip = null, myid = '';
   if (me?.res) { const r = S.readSaju(me); sip = S.sipsinOf(r.char.ganji[0], info.ganji[0]);
-    mine = `<a class="mycard" href="#/saju" style="background:${grad(r.char.palette)}"><div><small>내 일주</small><b>${r.char.ganji} ${esc(r.char.name)}</b><span>${esc(r.char.oneLiner)}</span></div><i>›</i></a>`; }
+    myid = r.char.id; mine = `<a class="mycard" href="#/saju" style="background:${grad(r.char.palette)}"><div><small>내 일주</small><b>${r.char.ganji} ${esc(r.char.name)}</b><span>${esc(r.char.oneLiner)}</span></div><i>›</i></a>`; }
   view.innerHTML = `
   ${mine}
   <a class="today" href="#/today"><div class="d"><small>${t.mo}월 ${t.d}일</small><b>${info.ko}일</b></div><div class="m"><strong>오늘의 운세</strong><span>${sip ? '내 일간에게 오늘은 ‘' + sip + '’의 기운' : '생일을 넣으면 내 일간으로 읽어 드려요'}</span></div><i>›</i></a>
-  <div class="hero-row">
-    <a class="hero h1" href="#/saju"><div><small>생일만 넣으면 무료</small><h2>내 일주는<br>어떤 캐릭터일까?</h2><p>만세력, 오행, 대운표까지 한 번에.</p></div><span class="go">${me?.res ? '내 결과 다시 보기' : '내 사주 보기'} ›</span><span class="deco">命</span></a>
-    <a class="hero h2" href="#/tarot/today"><div><small>하루 한 번</small><h2>오늘의 타로<br>한 장 뽑기</h2><p>카드를 섞고 한 장을 뒤집어 보세요.</p></div><span class="go">카드 뽑기 ›</span><span class="deco">✦</span></a>
-    <a class="hero h4" href="#/match"><div><small>두 사람의 일주로</small><h2>우리, 잘 맞을까?</h2><p>합과 충, 오행으로 읽는 케미.</p></div><span class="go">궁합 보기 ›</span><span class="deco">合</span></a>
-  </div>
+  <div class="car"><div class="hero-row" id="car">
+    <a class="hero" href="#/saju" style="--bg:url(/img/ilju/${mine ? myid : 'gapja'}.webp)"><div class="tg">무료</div><div><h2>${me?.res ? '내 일주 이야기<br>다시 볼까?' : '내 일주는<br>어떤 캐릭터일까?'}</h2><p>생일만 넣으면 만세력, 오행,<br>대운표까지 한 번에 알아봐요.</p></div><span class="go">${me?.res ? '내 결과 보기' : '무료 명식 확인하기'} →</span></a>
+    <a class="hero" href="#/tarot/today" style="--bg:url(/deck/m17-star.webp)"><div class="tg">오늘의 타로</div><div><h2>하루 한 장,<br>별이 건네는 말</h2><p>카드를 섞고 한 장을 뒤집어 보세요.</p></div><span class="go">카드 뽑기 →</span></a>
+    <a class="hero" href="#/match" style="--bg:url(/img/ilju/byeongja.webp)"><div class="tg">궁합</div><div><h2>우리,<br>잘 맞을까?</h2><p>합과 충, 오행으로 읽는 두 사람의 케미.</p></div><span class="go">궁합 보기 →</span></a>
+    <a class="hero" href="#/ask" style="--bg:url(/deck/m18-moon.webp)"><div class="tg">상담</div><div><h2>요즘 마음에<br>걸리는 일이 있나요?</h2><p>고민을 적고 타로와 사주로 짚어 봐요.</p></div><span class="go">고민 털어놓기 →</span></a>
+  </div><button class="arw l" aria-label="이전">‹</button><button class="arw r" aria-label="다음">›</button><div class="dots" id="dots"></div></div>
   <div class="quick">
     <a href="#/saju"><i>命</i><span>만세력</span></a><a href="#/today"><i>☀</i><span>오늘 운세</span></a><a href="#/tarot"><i>✦</i><span>타로</span></a><a href="#/match"><i>合</i><span>궁합</span></a><a href="#/chars"><i>六</i><span>일주 60</span></a>
   </div>
@@ -85,7 +86,17 @@ route(/^\/$/, async () => {
     <a class="row" href="#/chars"><span class="ic">🎎</span><span class="tx"><b>일주 60캐릭터</b><small>갑자부터 계해까지 이름과 이야기</small></span><span class="tag">무료</span><i>›</i></a>
     <a class="row" href="#/match"><span class="ic">💞</span><span class="tx"><b>우리 궁합</b><small>합·충·오행 관계로 읽는 케미</small></span><span class="tag">무료</span><i>›</i></a>
   </div>
+  ${sec('일주 60캐릭터', ['#/chars', '모두 보기'])}
+  <div class="strip">${S.allChars().slice(0, 20).map(c => `<a href="#/char/${c.index}"><img src="/img/t/${c.id}.webp" alt="${esc(c.name)}" loading="lazy"><b>${c.ko}</b></a>`).join('')}</div>
   ${DISC}`;
+  const car = $('#car'), n = car.children.length, dots = $('#dots');
+  dots.innerHTML = Array.from({ length: n }, (_, i) => '<i></i>').join('');
+  const cur = () => Math.round(car.scrollLeft / car.clientWidth);
+  const mark = () => [...dots.children].forEach((d, i) => d.classList.toggle('on', i === cur()));
+  const to = i => car.scrollTo({ left: ((i % n) + n) % n * car.clientWidth, behavior: 'smooth' });
+  car.addEventListener('scroll', mark, { passive: true }); mark();
+  document.querySelector('.arw.l').onclick = () => to(cur() - 1); document.querySelector('.arw.r').onclick = () => to(cur() + 1);
+  clearInterval(window.__car); window.__car = setInterval(() => { if (location.hash.replace('#', '') === '/' || !location.hash) to(cur() + 1); }, 5000);
 }, 'home');
 
 /* ---------- 사주 입력/결과 ---------- */
@@ -138,6 +149,7 @@ async function showSaju(me, mine) {
   const sipAll = r.pillars.map(p => `<div class="pillar ${p.label === '일주' ? 'me' : ''}"><div class="lb">${p.label}</div><div class="sip">${p.stemSip}</div><div class="hj">${p.hanja[0]}<br>${p.hanja[1]}</div><div class="ko">${p.ko} · ${p.animal}</div></div>`).join('');
   view.innerHTML = `
   <div class="char-hero" style="background:${grad(c.palette)}">
+    <img class="cimg" src="/img/ilju/${c.id}.webp" alt="${esc(c.name)}">
     <div class="ganji">${c.ganji}</div><h1>${esc(c.name)}</h1><div class="nick">${esc(c.nickname)}</div>
     <div class="one">“${esc(c.oneLiner)}”</div>
     <div class="badges"><span>${c.ko}일주</span><span>${c.element}(${c.yinyang})</span><span>${c.animal}</span><span>${esc(c.season || '')}</span></div>
@@ -184,7 +196,7 @@ route(/^\/today$/, async () => {
 /* ---------- 일주 60 ---------- */
 route(/^\/chars$/, async () => {
   const S = await saju(); const all = S.allChars();
-  view.innerHTML = `<h1>일주 60캐릭터</h1><p class="muted">눌러서 이야기를 읽어 보세요.</p><div class="cgal" style="margin-top:14px">${all.map(c => `<a class="cg" href="#/char/${c.index}" style="background:${grad(c.palette)}"><b>${c.ganji}</b><span>${c.ko}</span><span style="opacity:.85">${esc(c.animal)}</span></a>`).join('')}</div>`;
+  view.innerHTML = `<h1>일주 60캐릭터</h1><p class="muted">눌러서 이야기를 읽어 보세요.</p><div class="cgal" style="margin-top:14px">${all.map(c => `<a class="cg" href="#/char/${c.index}" style="background:${grad(c.palette)}"><img src="/img/t/${c.id}.webp" alt="" loading="lazy"><div><b>${c.ko}</b><span>${c.ganji}</span></div></a>`).join('')}</div>`;
 }, 'saju');
 route(/^\/char\/(\d+)$/, async m => {
   const S = await saju(); const i = +m[1]; if (!(i >= 0 && i < 60)) return (location.hash = '#/chars');
@@ -216,7 +228,7 @@ route(/^\/match$/, async () => {
 const deck = id => `/deck/${id}.webp`;
 route(/^\/tarot$/, async () => {
   const T = await tarot();
-  view.innerHTML = `<h1>타로</h1><p class="muted">고민에 맞는 배열을 골라요. 풀이는 모두 무료예요.</p><div class="rows" style="margin-top:14px">${T.GENRES.map(g => `<a class="row" href="#/tarot/${g.id}"><span class="ic">${TG[g.id][0]}</span><span class="tx"><b>${g.label}</b><small>${TG[g.id][1]} · ${g.spread.length}장</small></span><span class="tag">무료</span><i>›</i></a>`).join('')}</div>${DISC}`;
+  view.innerHTML = `<h1>타로와 운세</h1><p class="muted">고민에 맞는 배열을 고르고, 오늘의 운세도 함께 보세요.</p><div class="rows" style="margin-top:14px"><a class="row" href="#/today"><span class="ic">☀️</span><span class="tx"><b>오늘의 운세</b><small>오늘의 일진과 내 일간 흐름</small></span><span class="tag">무료</span><i>›</i></a><a class="row" href="#/saju"><span class="ic">🧭</span><span class="tx"><b>내 명식과 대운표</b><small>만세력으로 보는 타고난 결</small></span><span class="tag">무료</span><i>›</i></a></div><h2 style="margin-top:24px">타로</h2><div class="rows" style="margin-top:14px">${T.GENRES.map(g => `<a class="row" href="#/tarot/${g.id}"><span class="ic">${TG[g.id][0]}</span><span class="tx"><b>${g.label}</b><small>${TG[g.id][1]} · ${g.spread.length}장</small></span><span class="tag">무료</span><i>›</i></a>`).join('')}</div>${DISC}`;
 }, 'tarot');
 
 route(/^\/tarot\/([a-z]+)$/, async m => {
@@ -225,6 +237,7 @@ route(/^\/tarot\/([a-z]+)$/, async m => {
   view.innerHTML = `<a class="muted" href="#/tarot">← 타로 목록</a><h1 style="margin-top:6px">${g.label}</h1><p class="muted">${g.spread.length}장을 뽑아요.</p>
   ${needQ ? `<label class="f">마음속 질문 <span class="muted" style="font-weight:400">(선택)</span></label><textarea id="q" maxlength="300" placeholder="${g.id === 'yesno' ? '예 또는 아니오로 답할 수 있게 적어 보세요' : '궁금한 상황을 편하게 적어 주세요'}"></textarea>` : '<p class="note">질문 없이 오늘 하루를 비춰 봐요. 마음을 가라앉히고 시작해 보세요.</p>'}
   <button class="btn gold" id="shuf" style="margin-top:20px">카드 섞기</button><div id="stage"></div>`;
+  const pq = sessionStorage.getItem('insang.q'); if (pq && $('#q')) { $('#q').value = pq; sessionStorage.removeItem('insang.q'); }
   $('#shuf').onclick = () => startReading(T, g, ($('#q')?.value || '').trim());
 }, 'tarot');
 
@@ -283,6 +296,19 @@ route(/^\/me$/, async () => {
   <h2>타로 기록</h2>${(s.tarot || []).length ? `<div class="list">${s.tarot.map(h => { const g = T.genreById(h.g); return `<a class="item" href="#/reading/${h.t}"><span><b>${g?.label || h.g}</b><br><span class="muted">${h.picks.map(p => T.cardById(p.id)?.ko).slice(0, 3).join(', ')}${h.picks.length > 3 ? ' 외' : ''}</span></span><span class="muted">${when(h.t)}</span></a>`; }).join('')}</div>` : '<div class="empty">아직 뽑은 카드가 없어요.<br><a class="btn gold" href="#/tarot/today" style="margin-top:14px">오늘의 타로</a></div>'}`;
   const d = $('#delme'); if (d) d.onclick = () => { if (confirm('저장된 생일 정보를 지울까요?')) { store.set({ me: null }); go(); } };
 }, 'me');
+
+/* ---------- 상담 ---------- */
+route(/^\/ask$/, async () => {
+  const topics = [['love', '💗', '연애'], ['reunion', '🌙', '재회·속마음'], ['money', '🪙', '재물'], ['career', '💼', '직업·이직'], ['exam', '📖', '시험·합격'], ['life', '🔮', '인생 고민']];
+  let pick = 'love';
+  view.innerHTML = `<h1>무엇이 궁금하세요?</h1><p class="muted">고민을 적으면 맞는 타로를 뽑아 드리고, 내 사주 흐름도 함께 볼 수 있어요.</p>
+  <div class="chips" style="margin-top:14px" id="tp">${topics.map(([k, e, l]) => `<button class="chip ${k === pick ? 'on' : ''}" data-k="${k}">${e} ${l}</button>`).join('')}</div>
+  <label class="f">고민 적기</label><textarea id="aq" maxlength="300" placeholder="예) 요즘 이직을 고민하는데 지금 움직여도 될까요?"></textarea>
+  <button class="btn gold" id="ago" style="margin-top:16px">타로 뽑으며 상담하기</button>
+  <a class="btn ghost" href="#/saju" style="margin-top:10px">내 사주 흐름도 함께 보기</a>${DISC}`;
+  $('#tp').onclick = e => { const b = e.target.closest('button'); if (!b) return; pick = b.dataset.k; [...$('#tp').children].forEach(x => x.classList.toggle('on', x === b)); };
+  $('#ago').onclick = () => { sessionStorage.setItem('insang.q', $('#aq').value.trim()); location.hash = '#/tarot/' + pick; };
+}, 'ask');
 
 /* ---------- 마이페이지 메뉴 ---------- */
 const sheet = document.createElement('div'); sheet.id = 'sheet'; document.body.append(sheet);
