@@ -185,7 +185,7 @@ h2[id]{scroll-margin-top:120px}
 .hero .deco{display:none}
 .arw{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.95);box-shadow:0 2px 8px rgba(0,0,0,.2);font-size:22px;line-height:1;display:grid;place-items:center;padding-bottom:3px}
 .arw.l{left:6px}.arw.r{right:6px}
-.dots{display:flex;justify-content:center;gap:8px;margin:12px 0 4px}.dots i{width:7px;height:7px;border-radius:50%;background:#d8cfbb}.dots i.on{background:var(--ink)}
+#dots{display:flex;justify-content:center;gap:8px;margin:12px 0 4px}#dots i{width:7px;height:7px;border-radius:50%;background:#d8cfbb}#dots i.on{background:var(--ink)}
 .strip{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
 .strip a{flex:0 0 78px;text-align:center;font-size:12px}.strip img{width:78px;height:78px;border-radius:18px;object-fit:cover;border:1px solid var(--line);display:block;margin-bottom:5px}
 .cg{position:relative;overflow:hidden;min-height:0!important;padding:0!important;aspect-ratio:1}

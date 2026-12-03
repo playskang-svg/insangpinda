@@ -96,7 +96,7 @@ const GUIDE = [
   ['타로 78장 카드 뜻 사전', '#/cards'], ['예/아니오 타로 한 장 뽑기', '#/tarot/yesno'], ['켈틱 크로스 10장으로 길게 보기', '#/tarot/life'],
   ['고민 적고 도사에게 묻기', '#/ask'],
 ];
-const FOOT = `<footer class="foot"><b>인생핀다 사주</b><p>사주와 타로는 지금의 흐름을 돌아보는 참고용 해석이에요. 의료·법률·투자 같은 중요한 결정은 꼭 전문가와 상의해 주세요.</p><p>입력한 생일과 타로 기록은 서버로 보내지 않고 이 기기에만 저장돼요.</p><nav><a href="#/saju">내 사주</a><a href="#/today">오늘의 운세</a><a href="#/tarot">타로</a><a href="#/match">궁합</a><a href="#/chars">일주 60</a></nav></footer>`;
+const FOOT = `<footer class="foot"><b>인생핀다 사주</b><p>사주와 타로는 지금의 흐름을 돌아보는 참고용 해석이에요. 의료·법률·투자 같은 중요한 결정은 꼭 전문가와 상의해 주세요.</p><p>입력한 생일과 타로 기록은 서버로 보내지 않고 이 기기에만 저장돼요.</p><nav><a href="#/saju">내 사주</a><a href="#/today">오늘의 운세</a><a href="#/tarot">타로</a><a href="#/match">궁합</a><a href="#/shop">이용권</a></nav><nav><a href="#/terms">이용약관</a><a href="#/privacy">개인정보처리방침</a><a href="#/refund">환불 안내</a></nav><p>상호 애드블스 · 대표 박서희 · 사업자등록번호 479-93-02093<br>문의 카카오톡 newtr · playskang@gmail.com</p><p>© 2026 인생핀다 사주</p></footer>`;
 
 route(/^\/$/, async () => {
   const me = store.get().me; const S = await saju(); const t = kst(); const info = S.todayInfo(t.y, t.mo, t.d);
@@ -124,7 +124,9 @@ route(/^\/$/, async () => {
     <div class="duo-r"><a href="#/stems">일간 10가지 도령 <i>›</i></a><a href="#/cards">타로 78장 카드 뜻 <i>›</i></a><a class="fr" href="#/match"><div class="th"><img src="/img/t/byeongin.webp" alt=""><img src="/img/t/eulchuk.webp" alt=""><img src="/img/t/imsin.webp" alt=""><span class="pill">무료</span></div><b>궁합 무료로 보기 <i>›</i></b></a></div>
   </div>
 
-  <a class="askrow" href="#/ask"><img src="/img/dosa.webp" alt=""><b>도사에게 내 고민 묻기</b><span class="pill">무료</span></a>
+  <a class="askrow" href="#/ask"><img src="/img/dosa.webp" alt=""><b>도사에게 내 고민 묻기</b><span class="pill">무료 2회</span></a>
+
+  <a class="firstrow" href="#/shop"><em>첫 구매</em><b>부적 5장 + 3장</b><span>2,980원</span></a>
 
   ${sec('요즘 제일 궁금한 건 뭐야?', ['#/all', '모두 보기'])}
   <div id="topicbox">${topicBox('인기')}</div>
@@ -381,6 +383,158 @@ route(/^\/card\/([a-z0-9-]+)$/, async m => {
   view.innerHTML = `<a class="muted" href="#/cards">← 카드 사전</a><div class="cardtop"><img src="${deck(c.id)}" alt="${esc(c.ko)}"><div><h1>${esc(c.ko)}</h1><p class="muted">${esc(c.en || '')}</p><a class="chip" href="#/tarot/today" style="display:inline-block;margin-top:10px">오늘의 타로 뽑기</a></div></div>${side('upright', '정방향')}${side('reversed', '역방향')}<p class="disc">${esc(T.DISCLAIMER)}</p>`;
 }, 'tarot');
 
+/* ---------- 이용권(부적)과 결제 ---------- */
+const won = n => Number(n).toLocaleString('ko-KR') + '원';
+let WALLET = null;
+async function loadWallet() {
+  try { WALLET = await (await fetch('/api/wallet')).json(); } catch { WALLET = null; }
+  const b = $('#tkbtn'); if (b && WALLET && typeof WALLET.tickets === 'number') b.innerHTML = WALLET.tickets > 0 ? `부적 ${WALLET.tickets}장 <i>›</i>` : '이용권 <i>›</i>';
+  return WALLET;
+}
+
+// PayApp 결제창: 타로핀다 public/js/taro/pay-client.js 를 옮김.
+// 휴대폰은 탭한 그 순간이 아니면 새 창을 막는다: 주문을 기다리기 전에 빈 결제창(PAY_WIN)을 먼저 열고, PayApp 이 그 창에 뜬다.
+const PAY_WIN = 'PayAppWindow', PAYAPP_SRC = 'https://lite.payapp.kr/public/api/v2/payapp-lite.js';
+let payLoading = null;
+function loadPayAppScript() {
+  if (window.PayApp) return Promise.resolve();
+  payLoading ||= new Promise((ok, fail) => {
+    const s = document.createElement('script'); s.src = PAYAPP_SRC; s.async = true;
+    s.onload = () => (window.PayApp ? ok() : fail(new Error('payapp')));
+    s.onerror = () => { payLoading = null; fail(new Error('payapp')); };
+    document.head.appendChild(s);
+  });
+  return payLoading;
+}
+function openPayAppWindow(p) {
+  const P = window.PayApp;
+  P.setDefault('userid', p.userid); P.setDefault('shopname', p.shopname);
+  for (const k of Object.keys(p)) if (k !== 'userid' && k !== 'shopname') P.setParam(k, p[k]);
+  P.payrequest();
+}
+function preopenPay() {
+  try {
+    const w = window.open('', PAY_WIN, 'width=480,height=760,resizable=1,scrollbars=yes');
+    try { w?.document?.write('<meta name="viewport" content="width=device-width,initial-scale=1"><p style="font:16px sans-serif;padding:24px">결제창을 여는 중이에요…</p>'); } catch {}
+    return w || null;
+  } catch { return null; }
+}
+function rememberOrder(j) {
+  try { const list = JSON.parse(localStorage.getItem('insang_orders') || '[]').filter(o => o.id !== j.id); list.unshift({ id: j.id, key: j.key, at: Date.now() }); localStorage.setItem('insang_orders', JSON.stringify(list.slice(0, 20))); } catch {}
+}
+// getOrder(): 주문 응답을 주는 함수(새 주문 또는 결제창 다시 열기). 탭한 클릭 안에서 바로 불러야 한다.
+async function payFor(getOrder, { tester = false } = {}) {
+  const pre = tester ? null : preopenPay();   // await 보다 먼저: 여기가 탭한 순간이다
+  const closePre = () => { try { pre?.close(); } catch {} };
+  try {
+    const j = await getOrder();
+    rememberOrder(j);
+    const done = () => { location.hash = `#/pay/done?id=${j.id}&k=${j.key}`; };
+    if (j.paid) { closePre(); return done(); }
+    if (j.test) { closePre(); await fetch(`/api/order/${j.id}/mockpay?k=${j.key}`, { method: 'POST' }); return done(); }
+    if (!j.pay) throw new Error('결제창을 열 수 없어요.');
+    await loadPayAppScript();
+    openPayAppWindow(j.pay);
+    setTimeout(done, 900);
+  } catch (e) { closePre(); throw e; }
+}
+const newOrder = plan => async () => {
+  const t = new URLSearchParams(location.search).get('test');
+  const res = await fetch('/api/order' + (t ? '?test=' + encodeURIComponent(t) : ''), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ plan }) });
+  const j = await res.json(); if (!res.ok) throw new Error(j.error || '주문을 만들지 못했어요.'); return j;
+};
+
+route(/^\/shop$/, async () => {
+  const w = await loadWallet();
+  if (!w || !w.plans) { view.innerHTML = '<div class="empty">이용권 정보를 불러오지 못했어요.<br>잠시 뒤 다시 열어 주세요.</div>'; return; }
+  const plans = w.plans.filter(p => !p.firstOnly || w.first);
+  let sel = w.first ? 'first' : 'b3';
+  const canBuy = w.payOn || w.tester;
+  const draw = () => {
+    const p = plans.find(x => x.id === sel);
+    view.innerHTML = `<h1>이용권</h1>
+    <div class="tk-have"><img src="/img/dosa.webp" alt=""><div><small>내 부적</small><b>${w.tickets}장</b></div><span>도사 질문 1회 = 부적 1장</span></div>
+    <div class="plans">${plans.map(x => `<button class="plan ${x.id === sel ? 'on' : ''}" data-p="${x.id}"><span class="pl"><b>${x.label}</b>${x.tag ? `<em>${x.tag}</em>` : ''}<small>장당 ${won(x.per)}</small></span><span class="pr">${x.off > 0 ? `<i>-${x.off}%</i>` : ''}<b>${won(x.price)}</b></span></button>`).join('')}</div>
+    <label class="chk" style="margin:14px 2px"><input type="checkbox" id="agree"> <span><a href="#/terms" style="text-decoration:underline">이용약관</a>과 <a href="#/refund" style="text-decoration:underline">환불 안내</a>를 확인했어요</span></label>
+    <button class="btn gold" id="buy" ${canBuy ? '' : 'disabled'}>${canBuy ? `${p.label} 구매하기 (${won(p.price)})` : '결제를 준비하고 있어요'}</button>
+    ${w.tester ? '<p class="note">테스터 인증됨: 실제 결제 없이 부적이 바로 들어와요.</p>' : ''}
+    <ul class="dots" style="margin-top:18px">
+      <li>도사에게 묻는 무료 질문 2번을 다 쓴 뒤부터 부적이 쓰여요. 사주, 오늘의 운세, 타로, 궁합은 계속 무료예요.</li>
+      <li>부적은 구매일로부터 1년 동안 쓸 수 있어요. 7일 자유 이용권은 구매 후 7일 동안 쓸 수 있어요.</li>
+      <li>한 번도 쓰지 않은 부적은 구매 후 7일 안에 전액 환불돼요. 일부를 썼다면 쓴 만큼(1장 680원 기준)을 빼고 환불돼요.</li>
+      <li>부적은 구매한 기기의 브라우저에 연결돼요. 브라우저 기록을 지워 부적이 보이지 않으면 문의해 주세요.</li>
+    </ul>
+    <p class="disc"><a href="#/terms">이용약관</a> · <a href="#/refund">환불 안내</a> · <a href="#/privacy">개인정보처리방침</a></p>`;
+    view.querySelector('.plans').onclick = e => { const b = e.target.closest('.plan'); if (!b) return; const ag = $('#agree').checked; sel = b.dataset.p; draw(); $('#agree').checked = ag; };
+    $('#buy').onclick = async () => {
+      if (!$('#agree').checked) return toast('이용약관과 환불 안내를 확인해 주세요');
+      const btn = $('#buy'); btn.disabled = true;
+      try { await payFor(newOrder(sel), { tester: w.tester }); } catch (e) { toast(e.message === 'payapp' ? '결제창을 불러오지 못했어요' : e.message); btn.disabled = false; }
+    };
+  };
+  draw();
+}, 'me');
+
+route(/^\/pay\/done(?:\?(.*))?$/, async m => {
+  const q = new URLSearchParams(m[1] || ''), id = q.get('id') || '', k = q.get('k') || '', here = location.hash;
+  const st = async () => { try { const r = await fetch(`/api/order/status?id=${encodeURIComponent(id)}&k=${encodeURIComponent(k)}`); return r.ok ? await r.json() : { state: 'none' }; } catch { return null; } };
+  const show = s => {
+    if (s?.state === 'paid') { view.innerHTML = `<div class="paydone"><img src="/img/dosa.webp" alt=""><h1>부적 ${s.got}장이 들어왔어요</h1><p class="muted">지금 내 부적은 ${s.tickets}장이에요.</p><a class="btn gold" href="#/ask">도사에게 묻기</a><a class="btn ghost" href="#/" style="margin-top:10px">홈으로</a></div>`; loadWallet(); return true; }
+    if (s?.state === 'canceled') { view.innerHTML = '<div class="paydone"><h1>환불된 주문이에요</h1><a class="btn" href="#/shop">이용권으로 돌아가기</a></div>'; return true; }
+    if (s?.state === 'none') { view.innerHTML = '<div class="paydone"><h1>주문을 찾지 못했어요</h1><a class="btn" href="#/shop">이용권으로 돌아가기</a></div>'; return true; }
+    return false;
+  };
+  view.innerHTML = `<div class="paydone"><img src="/img/dosa.webp" alt=""><h1>결제를 확인하고 있어요</h1><p class="muted">결제창에서 결제를 마치면 이 화면이 자동으로 바뀌어요.</p><p class="dots3" style="justify-content:center;margin:18px 0"><i></i><i></i><i></i></p><button class="btn ghost" id="reopen">결제창 다시 열기</button><a class="btn ghost" href="#/shop" style="margin-top:10px">이용권으로 돌아가기</a></div>`;
+  $('#reopen').onclick = async () => { try { await payFor(async () => { const r = await fetch(`/api/order/pay?id=${encodeURIComponent(id)}&k=${encodeURIComponent(k)}`); const j = await r.json(); if (!r.ok) throw new Error(j.error || '결제창을 열 수 없어요.'); return j; }); } catch (e) { toast(e.message); } };
+  for (let i = 0; i < 200 && location.hash === here; i++) { if (show(await st())) return; await new Promise(r => setTimeout(r, i < 30 ? 2000 : 5000)); }
+}, 'me');
+
+/* ---------- 약관·환불·개인정보 ---------- */
+const SELLER = '상호 애드블스 · 대표 박서희 · 사업자등록번호 479-93-02093';
+const CONTACT = '카카오톡 ID newtr 또는 playskang@gmail.com';
+const legal = (title, date, html) => `<a class="muted" href="#/">← 홈</a><h1 style="margin:6px 0 4px">${title}</h1><p class="muted" style="margin:0 0 14px">시행일: ${date}</p><div class="card prose legal">${html}</div><p class="disc">${SELLER}<br>문의 ${CONTACT}</p>`;
+const REFUND_HTML = `<p>부적(이용권)의 환불은 「전자상거래 등에서의 소비자보호에 관한 법률」에 따라 다음과 같이 처리합니다.</p>
+<p><strong>한 번도 쓰지 않은 경우</strong><br>구매일로부터 7일 이내 전액 환불</p>
+<p><strong>일부를 쓴 경우</strong><br>쓴 장수를 정가(1장 680원) 기준으로 뺀 뒤 남은 금액 환불</p>
+<p><strong>회사의 사정으로 서비스를 이용하지 못한 경우</strong><br>이용하지 못한 만큼에 해당하는 금액 환불</p>
+<p>환불 요청은 ${CONTACT}으로 접수하며, 접수일로부터 3영업일 이내에 처리합니다. 결제가 취소되면 해당 주문으로 받은 부적은 회수됩니다.</p>`;
+route(/^\/refund$/, async () => { view.innerHTML = legal('환불 안내', '2026년 12월 3일', REFUND_HTML); }, 'me');
+route(/^\/terms$/, async () => {
+  view.innerHTML = legal('이용약관', '2026년 12월 3일', `
+<h3>제1조 (목적)</h3><p>이 약관은 애드블스(이하 "회사")가 제공하는 인생핀다 사주 서비스(https://insang.pinda.kr, 이하 "서비스")의 이용 조건과 절차, 회사와 이용자의 권리·의무 및 책임 사항을 정하는 것을 목적으로 합니다.</p>
+<h3>제2조 (정의)</h3><p><strong>서비스</strong>: 회사가 제공하는 사주·타로·운세 콘텐츠와 상담 서비스를 말합니다.<br><strong>이용자</strong>: 이 약관에 따라 서비스를 이용하는 사람을 말합니다. 서비스는 회원가입 없이 이용합니다.<br><strong>신통 도사</strong>: 이용자의 고민에 답하는 상담 캐릭터입니다. AI로 만든 캐릭터이며 실제 인물이 아니고, 답변은 AI가 사주 계산값을 바탕으로 작성합니다.<br><strong>부적(이용권)</strong>: 무료 질문 횟수를 모두 쓴 이용자가 구매해 신통 도사에게 추가로 질문할 수 있는 유료 이용권을 말합니다.</p>
+<h3>제3조 (약관의 효력과 변경)</h3><p>이 약관은 서비스 화면에 게시함으로써 효력이 발생합니다. 회사는 관련 법령을 위반하지 않는 범위에서 약관을 변경할 수 있으며, 변경 시 적용일과 변경 사유를 적용일 7일 전부터 서비스 화면에 공지합니다. 이용자에게 불리한 변경은 30일 전에 공지합니다.</p>
+<h3>제4조 (서비스의 제공)</h3><p>회사는 만세력과 일주 풀이, 오늘의 운세, 타로, 궁합, 신통 도사 상담을 제공합니다. 서비스는 연중무휴 24시간 제공함을 원칙으로 하되, 시스템 점검, 설비 장애, 통신 두절, 천재지변 등 불가피한 사유가 있으면 일시 중단될 수 있습니다.</p>
+<h3>제5조 (무료 이용과 부적)</h3><p>만세력과 일주 풀이, 오늘의 운세, 타로, 궁합은 무료입니다. 신통 도사 상담은 한 사람(기기)당 2회까지 무료이며, 무료 횟수는 회사 정책에 따라 바뀔 수 있습니다.</p><p>무료 횟수를 모두 쓴 이용자는 부적을 구매해 이어서 질문할 수 있습니다. 질문 1회에 부적 1장을 씁니다. 답변을 받지 못한 질문에는 부적이 쓰이지 않습니다.</p><p>부적은 구매일로부터 1년 동안, 7일 자유 이용권으로 받은 부적은 구매 후 7일 동안 유효하며, 유효기간이 지난 부적은 소멸합니다. 유효기간이 먼저 끝나는 부적부터 쓰입니다.</p><p>부적은 구매한 기기의 브라우저에 연결됩니다. 브라우저 기록을 지우거나 기기를 바꿔 부적이 보이지 않으면 문의처로 요청해 주세요. 결제 내역을 확인한 뒤 다시 연결해 드립니다.</p>
+<h3>제6조 (결제와 환불)</h3><p>부적의 결제는 페이앱(PayApp)을 통한 신용카드, 계좌이체, 휴대폰 결제 등으로 이루어집니다.</p>${REFUND_HTML}
+<h3>제7조 (이용자의 의무)</h3><p>이용자는 서비스를 자동화된 수단으로 과도하게 호출하거나 시스템에 부하를 주는 행위, 서비스의 콘텐츠를 무단으로 복제·배포하거나 상업적으로 이용하는 행위, 타인의 명예를 훼손하거나 불법적인 목적으로 서비스를 이용하는 행위, 회사의 사전 동의 없이 서비스를 영리 목적으로 재판매하는 행위를 해서는 안 됩니다.</p>
+<h3>제8조 (서비스 내용의 성격과 책임의 한계)</h3><p>서비스가 제공하는 모든 해석과 조언은 전통 이론에 기반한 참고 정보이며, 미래를 확정적으로 예측하거나 보증하지 않습니다. 서비스는 의료·법률·세무·투자 등 전문 자격을 요하는 조언을 제공하지 않으며, 이를 대체할 수 없습니다.</p><p>이용자가 서비스의 해석을 근거로 내린 결정과 그 결과에 대한 책임은 이용자 본인에게 있습니다. 회사는 천재지변, 불가항력, 이용자의 귀책 사유로 발생한 손해에 대해 책임을 지지 않습니다.</p>
+<h3>제9조 (저작권)</h3><p>서비스에 게시된 글, 이미지, 디자인 등 회사가 제작한 콘텐츠의 저작권은 회사에 있습니다. 이용자는 개인적·비상업적 목적으로 열람하고 출처를 밝혀 공유할 수 있으나, 회사의 사전 동의 없이 복제·전송·배포·2차 저작물 작성을 할 수 없습니다. 신통 도사의 답변은 이용자가 자유롭게 활용할 수 있습니다.</p>
+<h3>제10조 (이용 제한)</h3><p>회사는 이용자가 제7조의 의무를 위반한 경우 사전 통지 후 서비스 이용을 제한할 수 있습니다. 다만 긴급한 경우 사후에 통지할 수 있습니다.</p>
+<h3>제11조 (개인정보 보호)</h3><p>회사는 이용자의 개인정보를 관련 법령에 따라 보호하며, 자세한 내용은 <a href="#/privacy" style="text-decoration:underline">개인정보처리방침</a>에서 정합니다.</p>
+<h3>제12조 (분쟁 해결)</h3><p>서비스 이용과 관련해 분쟁이 발생한 경우 회사와 이용자는 성실히 협의해 해결합니다. 협의가 이루어지지 않을 경우 관할 법원은 민사소송법에 따릅니다. 이 약관은 대한민국 법령에 따라 해석됩니다.</p>`);
+}, 'me');
+route(/^\/privacy$/, async () => {
+  view.innerHTML = legal('개인정보처리방침', '2026년 12월 3일', `
+<p>애드블스(이하 "회사")는 인생핀다 사주 서비스(https://insang.pinda.kr)를 운영하며, 이용자의 개인정보를 소중히 다루고 관련 법령을 지킵니다. 서비스는 회원가입과 로그인 없이 이용합니다.</p>
+<h3>1. 처리하는 정보와 목적</h3>
+<p><strong>생년월일, 태어난 시간, 성별</strong><br>만세력과 일주 풀이, 오늘의 운세, 궁합 계산에 씁니다. 계산은 이용자의 기기에서 이루어지고, 입력값은 이용자 기기의 브라우저에만 저장되며 회사 서버로 전송하지 않습니다.</p>
+<p><strong>신통 도사 상담 질문과 사주 여덟 글자(간지), 성별</strong><br>답변을 만들기 위해 서버를 거쳐 AI 서비스로 전송합니다. 이름과 생년월일은 전송하지 않으며, 질문과 답변은 회사 서버에 저장하지 않고 이용자 기기에만 기록됩니다.</p>
+<p><strong>결제 내역(상품, 금액, 일시, 결제사 거래번호)과 이용권 지갑 식별값</strong><br>결제 처리, 부적 적립과 사용, 환불·문의 응대에 씁니다. 결제할 때 결제사에 입력한 휴대폰 번호나 카드 정보는 회사가 저장하지 않습니다.</p>
+<p><strong>쿠키</strong><br>무료 질문 사용 횟수와 이용권 지갑을 이 기기에 연결하기 위해 씁니다.</p>
+<p><strong>접속 IP 주소</strong><br>과도한 호출을 막기 위해 알아볼 수 없게 바꾼 값으로 하루 사용 횟수만 셉니다.</p>
+<h3>2. 보유 및 이용 기간</h3>
+<p>결제 기록: 「전자상거래 등에서의 소비자보호에 관한 법률」에 따라 5년 보관합니다.<br>이용권 지갑과 부적 사용 기록: 부적의 유효기간이 끝난 뒤 결제 기록과 같은 기간 보관합니다.<br>IP 기반 하루 사용 횟수: 2일 뒤 자동 삭제합니다.<br>기기에 저장된 생일, 타로 기록, 상담 기록: 메뉴의 "저장된 생년정보 삭제" 또는 브라우저 기록 삭제로 이용자가 직접 지울 수 있습니다.</p>
+<h3>3. 처리 위탁 및 국외 이전</h3>
+<p>Cloudflare, Inc. (미국): 서비스 서버 운영, 결제·이용권 데이터 저장<br>(주)유디아이디 페이앱: 부적 결제 처리(상품명, 결제 금액 전달)<br>Anthropic, PBC (미국): 신통 도사 답변 생성. 질문 내용과 사주 여덟 글자, 성별이 전송되며 이름과 생년월일은 전송하지 않습니다.</p>
+<h3>4. 제3자 제공</h3><p>회사는 위 처리 위탁 외에 이용자의 개인정보를 제3자에게 제공하지 않습니다. 다만 법령에 따라 요구되는 경우는 예외입니다.</p>
+<h3>5. 이용자의 권리</h3><p>이용자는 언제든지 자신의 정보 열람, 정정, 삭제, 처리 정지를 요청할 수 있습니다. 아래 문의처로 요청하시면 지체 없이 처리합니다.</p>
+<h3>6. 파기 방법</h3><p>보유 기간이 끝나거나 목적이 달성된 정보는 복구할 수 없는 방법으로 지체 없이 삭제합니다.</p>
+<h3>7. 안전성 확보 조치</h3><p>전송 구간 암호화(HTTPS), 쿠키 서명, 접근 권한 최소화 등의 조치를 하고 있습니다.</p>
+<h3>8. 문의처</h3><p>애드블스 · ${CONTACT}</p>
+<h3>9. 변경</h3><p>이 방침이 바뀌면 시행 전에 서비스 화면을 통해 알립니다.</p>`);
+}, 'me');
+
 /* ---------- 상담 (신통 도사, Claude) ---------- */
 const ASK_TOPICS = [['love', '💗', '연애'], ['reunion', '🌙', '재회·속마음'], ['money', '🪙', '재물'], ['career', '💼', '직업·이직'], ['exam', '📖', '시험·합격'], ['life', '🔮', '인생 고민']];
 async function sajuCtx() {
@@ -392,7 +546,7 @@ async function sajuCtx() {
 const askBubble = h => `<div class="chat"><div class="me-b">${esc(h.q)}</div><div class="do-b"><img src="/img/dosa.webp" alt="신통 도사"><div>${h.a.map(p => `<p>${esc(p)}</p>`).join('')}</div></div></div>`;
 
 route(/^\/ask$/, async () => {
-  let pick = 'love', left = null, limit = 2, ready = true, tester = false;
+  let pick = 'love', left = null, limit = 2, ready = true, tester = false, tickets = 0;
   const hist = () => store.get().asks || [];
   const me = store.get().me;
   view.innerHTML = `<div class="dosa-say"><img src="/img/dosa.webp" alt="신통 도사"><div class="bub">어서 와요.<br>요즘 마음에 걸리는 일이 무엇인가요?</div></div>
@@ -405,35 +559,38 @@ route(/^\/ask$/, async () => {
     <button class="btn ghost" id="atar" style="margin-top:10px">타로로 뽑아 보기</button>
   </div>
   ${me?.res ? '' : '<p class="note">생일을 등록해 두면 도사가 내 일주에 맞춰 답해요. <a href="#/saju" style="text-decoration:underline">내 사주 등록하기</a></p>'}
-  <p class="disc">적어 주신 고민과 사주 여덟 글자(간지)만 답변을 만들기 위해 전송되고, 이름과 생년월일은 보내지 않아요. 도사에게 묻는 무료 질문은 한 사람당 ${limit}번까지예요. 의료·법률·투자 판단은 꼭 전문가와 상의해 주세요.</p>`;
+  <p class="disc">적어 주신 고민과 사주 여덟 글자(간지)만 답변을 만들기 위해 전송되고, 이름과 생년월일은 보내지 않아요. 도사에게 묻는 무료 질문은 한 사람당 ${limit}번까지이고, 그 뒤에는 부적(이용권)으로 물어볼 수 있어요. 의료·법률·투자 판단은 꼭 전문가와 상의해 주세요.</p>`;
   const btn = $('#ago'), cnt = $('#cnt');
   const paint = () => {
     if (!ready) { cnt.textContent = '지금은 도사 상담을 준비 중이에요. 타로로 먼저 뽑아 보세요.'; btn.disabled = true; return; }
     if (left === null) { cnt.textContent = '남은 질문을 확인하지 못했어요. 잠시 뒤 다시 열어 주세요.'; btn.disabled = true; return; }
-    if (tester) { cnt.textContent = '테스터 인증됨: 질문 횟수 제한이 없어요.'; btn.disabled = false; return; }
-    cnt.textContent = left > 0 ? `무료 질문이 ${left}번 남았어요 (모두 ${limit}번)` : `무료 질문 ${limit}번을 모두 썼어요. 타로는 계속 무료로 뽑을 수 있어요.`;
-    btn.disabled = left <= 0;
+    btn.disabled = false;
+    if (tester) { cnt.textContent = '테스터 인증됨: 질문 횟수 제한이 없어요.'; btn.textContent = '도사에게 묻기'; return; }
+    if (left > 0) { cnt.textContent = `무료 질문이 ${left}번 남았어요 (모두 ${limit}번)`; btn.textContent = '도사에게 묻기'; }
+    else if (tickets > 0) { cnt.textContent = `부적 ${tickets}장이 있어요. 질문 한 번에 1장을 써요.`; btn.textContent = '부적 1장으로 묻기'; }
+    else { cnt.textContent = `무료 질문 ${limit}번을 모두 썼어요. 부적 1장으로 더 물어볼 수 있어요.`; btn.textContent = '이용권 보러 가기'; }
   };
   $('#tp').onclick = e => { const b = e.target.closest('button'); if (!b) return; pick = b.dataset.k; [...$('#tp').children].forEach(x => x.classList.toggle('on', x === b)); };
   $('#atar').onclick = () => { sessionStorage.setItem('insang.q', $('#aq').value.trim()); location.hash = '#/tarot/' + pick; };
-  try { const r = await (await fetch('/api/ask')).json(); left = r.left; limit = r.limit; ready = r.ready !== false; tester = !!r.tester; } catch { left = null; }
+  try { const r = await (await fetch('/api/ask')).json(); left = r.left; limit = r.limit; ready = r.ready !== false; tester = !!r.tester; tickets = r.tickets || 0; } catch { left = null; }
   paint();
   btn.onclick = async () => {
+    if (ready && left !== null && !tester && left <= 0 && tickets <= 0) { location.hash = '#/shop'; return; }
     const q = $('#aq').value.trim(); if ([...q].length < 5) return toast('고민을 조금만 더 적어 주세요');
     btn.disabled = true; btn.textContent = '도사가 살펴보는 중…';
     const wait = document.createElement('div'); wait.className = 'chat'; wait.innerHTML = `<div class="me-b">${esc(q)}</div><div class="do-b"><img src="/img/dosa.webp" alt=""><div><p class="dots3"><i></i><i></i><i></i></p></div></div>`; $('#log').append(wait); wait.scrollIntoView({ behavior: 'smooth', block: 'center' });
     let r = null, status = 0;
     try { const res = await fetch('/api/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ topic: pick, question: q, saju: await sajuCtx() }) }); status = res.status; r = await res.json(); } catch { r = null; }
-    btn.textContent = '도사에게 묻기';
     if (r?.paragraphs) {
       const h = { t: Date.now(), topic: pick, q, a: r.paragraphs };
       wait.outerHTML = askBubble(h);
       if (!r.care) store.set({ asks: [h, ...hist()].slice(0, 20) });
-      left = r.left; $('#aq').value = '';
+      left = r.left; if (typeof r.tickets === 'number') tickets = r.tickets; $('#aq').value = ''; loadWallet();
     } else {
       wait.remove();
       if (status === 429 && r?.error === 'limit') left = 0;
-      toast(r?.error === 'limit' ? '무료 질문을 모두 썼어요' : r?.error === 'busy' ? '오늘은 상담이 많아 마감됐어요' : r?.error === 'too_short' ? '고민을 조금만 더 적어 주세요' : '답을 받지 못했어요. 잠시 뒤 다시 물어봐 주세요');
+      if (status === 402) { left = 0; tickets = 0; }
+      toast(r?.error === 'need_ticket' ? '부적이 필요해요' : r?.error === 'limit' ? '무료 질문을 모두 썼어요' : r?.error === 'busy' ? '오늘은 상담이 많아 마감됐어요' : r?.error === 'too_short' ? '고민을 조금만 더 적어 주세요' : '답을 받지 못했어요. 잠시 뒤 다시 물어봐 주세요');
     }
     paint();
   };
@@ -445,7 +602,7 @@ function openMenu() {
   const me = store.get().me; const n = (store.get().tarot || []).length;
   sheet.innerHTML = `<div class="sh-bg"></div><aside class="sh"><div class="sh-top"><b>마이페이지</b><button id="shx" aria-label="닫기">✕</button></div>
   <p class="sh-lb">내 정보</p>
-  <div class="rows"><a class="row" href="#/me"><span class="tx"><b>내 결과</b><small>사주와 타로 기록 ${n ? n + '건' : ''}</small></span><i>›</i></a>
+  <div class="rows"><a class="row" href="#/shop"><span class="tx"><b>이용권</b><small>내 부적 ${WALLET?.tickets ?? 0}장 · 도사 질문 1회에 1장</small></span><i>›</i></a><a class="row" href="#/me"><span class="tx"><b>내 결과</b><small>사주와 타로 기록 ${n ? n + '건' : ''}</small></span><i>›</i></a>
   <a class="row" href="#/saju"><span class="tx"><b>내 명식·대운표</b><small>일주 캐릭터와 만세력 보기</small></span><i>›</i></a>
   <a class="row" href="#/match"><span class="tx"><b>궁합</b><small>두 사람의 일주 케미</small></span><i>›</i></a></div>
   <div class="bd"><div class="bi">📅</div><div class="tx"><small>저장된 생년정보</small><b>${me?.date ? esc(me.date) + (me.time && !me.noTime ? ' ' + esc(me.time) : '') : '없음'}</b></div>${me?.date ? '<button id="shdel">🗑 삭제</button>' : ''}</div>
@@ -463,6 +620,7 @@ function openMenu() {
   const d = $('#shdel'); if (d) d.onclick = () => { if (confirm('저장된 생일 정보를 지울까요?')) { store.set({ me: null }); close(); go(); } };
 }
 document.querySelector('.top-btn').addEventListener('click', e => { e.preventDefault(); openMenu(); });
+loadWallet();
 go();
 })();
 

@@ -4,6 +4,9 @@
 import { crisis } from './taro/worry.js';
 import { CARE } from './taro/frames.js';
 import { FORBIDDEN } from './taro/check-text.js';
+import { BRAND } from './brand.js';
+import { handlePay } from './pay.js';
+import { walletStore, walletFromCookie } from './wallet.js';
 
 export const ASK_LIMIT = 2;          // 한 사람당 무료(서비스) 질문 수. 날이 바뀌어도 다시 채워지지 않는다
 const IP_LIMIT = 20;                 // 같은 IP 하루 상한(공용 와이파이 고려)
@@ -118,12 +121,28 @@ async function askClaude(env, { topic, question, saju }, fetchFn) {
 async function kvCount(env, key) { return env.ASK_KV ? +(await env.ASK_KV.get(key)) || 0 : 0; }
 async function kvBump(env, key, n) { if (env.ASK_KV) await env.ASK_KV.put(key, String(n + 1), { expirationTtl: 172800 }); }
 
+const trim = (v) => (typeof v === 'string' ? v.trim() : v) || '';
+// 결제 설정(타로핀다 config 와 같은 모양). 비밀값: ASK_SECRET, PAYAPP_USER_ID, PAYAPP_LINK_KEY, PAYAPP_LINK_VAL, REPORT_TEST_KEY
+export function config(env, url) {
+  const local = url.hostname !== BRAND.host;
+  return {
+    origin: local ? url.origin : BRAND.origin,
+    secret: trim(env.ASK_SECRET),
+    payOn: env.PAYMENT_ENABLED === '1',
+    testKey: trim(env.REPORT_TEST_KEY),
+    payapp: { userid: trim(env.PAYAPP_USER_ID), linkkey: trim(env.PAYAPP_LINK_KEY), linkval: trim(env.PAYAPP_LINK_VAL), apiKey: trim(env.PAYAPP_API_KEY) },
+  };
+}
+
 export async function handleAsk(req, env) {
   const fetchFn = env.__fetch || fetch;
-  const day = dayKey();
+  const day = dayKey(), nowIso = new Date().toISOString();
   const used = await readUsed(req, env);
   const tester = await isTester(req, env);
-  if (req.method === 'GET') return json({ limit: ASK_LIMIT, left: tester ? ASK_LIMIT : Math.max(0, ASK_LIMIT - used), tester, ready: !!env.ANTHROPIC_API_KEY });
+  const wid = env.DB ? walletFromCookie(trim(env.ASK_SECRET), req) : null;
+  const wallet = wid ? walletStore(env.DB) : null;
+  const freeLeft = Math.max(0, ASK_LIMIT - used);
+  if (req.method === 'GET') return json({ limit: ASK_LIMIT, left: tester ? ASK_LIMIT : freeLeft, tickets: wallet ? await wallet.balance(wid, nowIso) : 0, tester, ready: !!env.ANTHROPIC_API_KEY });
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
   if (!env.ANTHROPIC_API_KEY) return json({ error: 'no_key' }, 503);
 
@@ -131,30 +150,53 @@ export async function handleAsk(req, env) {
   const topic = TOPICS[body?.topic] ? body.topic : 'life';
   const question = [...String(body?.question || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim()].slice(0, 300).join('');
   if ([...question].length < 5) return json({ error: 'too_short' }, 400);
-  // 스스로를 해치려는 말: AI 를 부르지 않고 돌봄 문장과 상담전화를 안내한다(횟수 차감 없음)
-  if (crisis(question)) return json({ care: true, paragraphs: [CARE, '지금 느끼는 마음을 가까운 사람이나 전문가에게 꼭 나눠 주세요. 도사도 손님이 오늘 밤을 무사히 보내기를 바라요.'], left: Math.max(0, ASK_LIMIT - used), limit: ASK_LIMIT });
-  if (!tester && used >= ASK_LIMIT) return json({ error: 'limit', left: 0, limit: ASK_LIMIT }, 429);
+  // 스스로를 해치려는 말: AI 를 부르지 않고 돌봄 문장과 상담전화를 안내한다(횟수·부적 차감 없음)
+  if (crisis(question)) return json({ care: true, paragraphs: [CARE, '지금 느끼는 마음을 가까운 사람이나 전문가에게 꼭 나눠 주세요. 도사도 손님이 오늘 밤을 무사히 보내기를 바라요.'], left: freeLeft, limit: ASK_LIMIT });
 
-  const ip = req.headers.get('cf-connecting-ip') || 'local';
-  const ipKey = `ip:${day}:${await hmac(secretOf(env), 'ip:' + ip)}`, allKey = `all:${day}`;
-  const [ipN, allN] = await Promise.all([kvCount(env, ipKey), kvCount(env, allKey)]);
-  if (!tester && ipN >= IP_LIMIT) return json({ error: 'limit', left: 0, limit: ASK_LIMIT }, 429);
-  if (!tester && allN >= (+env.ASK_DAILY_MAX || DAILY_MAX)) return json({ error: 'busy' }, 429);
+  // 순서: 테스터(제한 없음) → 무료 2회 → 부적 1장
+  const free = !tester && freeLeft > 0;
+  let spent = null, ipKey = '', allKey = '', ipN = 0, allN = 0;
+  if (free) {
+    const ip = req.headers.get('cf-connecting-ip') || 'local';
+    ipKey = `ip:${day}:${await hmac(secretOf(env), 'ip:' + ip)}`; allKey = `all:${day}`;
+    [ipN, allN] = await Promise.all([kvCount(env, ipKey), kvCount(env, allKey)]);
+    if (ipN >= IP_LIMIT) return json({ error: 'limit', left: 0, limit: ASK_LIMIT }, 429);
+    if (allN >= (+env.ASK_DAILY_MAX || DAILY_MAX)) return json({ error: 'busy' }, 429);
+  } else if (!tester) {
+    spent = wallet ? `ask:${crypto.randomUUID()}` : null;
+    if (!spent || !(await wallet.spend(wid, spent, nowIso))) return json({ error: 'need_ticket', left: 0, limit: ASK_LIMIT, tickets: 0 }, 402);
+  }
 
   const out = await askClaude(env, { topic, question, saju: body?.saju }, fetchFn);
-  if (out.error) { console.error('[ask]', out.error); return json({ error: 'ai' }, 502); }   // 실패는 횟수에서 빼지 않는다
-  if (tester) return json({ paragraphs: out.paragraphs, left: ASK_LIMIT, limit: ASK_LIMIT, tester: true });   // 테스터는 횟수를 세지 않는다
+  if (out.error) {   // 실패는 횟수에서 빼지 않고, 쓴 부적은 되돌린다
+    console.error('[ask]', out.error);
+    if (spent) await wallet.unspend(spent);
+    return json({ error: 'ai' }, 502);
+  }
+  const tickets = wallet ? await wallet.balance(wid, nowIso) : 0;
+  if (tester) return json({ paragraphs: out.paragraphs, left: ASK_LIMIT, limit: ASK_LIMIT, tickets, tester: true });   // 테스터는 횟수를 세지 않는다
+  if (spent) return json({ paragraphs: out.paragraphs, left: 0, limit: ASK_LIMIT, tickets, paid: true });
   await Promise.all([kvBump(env, ipKey, ipN), kvBump(env, allKey, allN)]);
   const now = used + 1;
-  return json({ paragraphs: out.paragraphs, left: ASK_LIMIT - now, limit: ASK_LIMIT }, 200, { 'set-cookie': await usedCookie(env, now) });
+  return json({ paragraphs: out.paragraphs, left: ASK_LIMIT - now, limit: ASK_LIMIT, tickets }, 200, { 'set-cookie': await usedCookie(env, now) });
 }
 
+const FEEDBACK = '/api/pay/feedback';
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+    // PayApp 결제 통보는 http 로 와도 받아야 한다(리다이렉트하면 통보가 사라짐)
+    if (url.protocol === 'http:' && !local && url.pathname !== FEEDBACK) { url.protocol = 'https:'; return new Response(null, { status: 301, headers: { location: url.toString() } }); }
     if (url.pathname === '/api/ask') return handleAsk(req, env);
     if (url.pathname === '/api/tester') return handleTester(req, env);
+    if (url.pathname === '/api/wallet' || url.pathname.startsWith('/api/order') || url.pathname.startsWith('/api/pay/')) {
+      const res = await handlePay(req, url, config(env, url), env, await isTester(req, env));
+      return res || json({ error: 'not_found' }, 404);
+    }
     if (url.pathname.startsWith('/api/')) return json({ error: 'not_found' }, 404);
+    // 결제창이 돌아오는 주소: 앱 화면(#/pay/done)으로 넘긴다. PayApp 이 POST 로 와도 되게 303
+    if (url.pathname === '/pay/done') return new Response(null, { status: 303, headers: { location: `/#/pay/done?id=${encodeURIComponent(url.searchParams.get('id') || '')}&k=${encodeURIComponent(url.searchParams.get('k') || '')}` } });
     return env.ASSETS.fetch(req);
   },
 };

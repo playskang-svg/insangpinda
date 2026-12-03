@@ -3,15 +3,26 @@
 name = "insangpinda"
 main = "src/worker.js"
 compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
 routes = [{ pattern = "insang.pinda.kr", custom_domain = true }]
 
 [assets]
 directory = "public"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
-run_worker_first = ["/api/*"]
+run_worker_first = ["/api/*", "/pay/*"]
 
 # 상담 하루 상한(IP·전체)을 서버에 기록하는 KV. 배포 때 npx wrangler kv namespace create ASK_KV 로 만든 id 를 넣는다.
 [[kv_namespaces]]
 binding = "ASK_KV"
 id = "60ba5ba6224e4af9a4770faacf0e36ba"
+
+# 결제 스위치: "1" 이면 PayApp 결제를 받는다. "0" 이면 구매 버튼이 준비 중으로 나온다(테스터의 가짜 결제는 됨).
+[vars]
+PAYMENT_ENABLED = "0"
+
+# 주문·이용권 장부 D1. 배포 때 npx wrangler d1 create insangai 로 만든 id 를 넣고 schema.sql 을 실행한다.
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "insangai"
+# database_id = ""
