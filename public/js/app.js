@@ -77,7 +77,7 @@ const TOPICS = [
   { c: '가족', t: '일주 60캐릭터', d: '가족의 일주를 찾아 이야기 읽기', h: '#/chars', i: '/img/ilju/gimyo.webp' },
 ];
 const TCATS = ['인기', '연애', '일/시험', '돈/운세', '나/고민', '가족'];
-const topicCard = x => `<a class="tcard" href="${x.h}"><div class="ti"><img src="${x.i}" alt="" loading="lazy"><span class="pill">무료</span></div><b>${x.t}</b><p>${x.d}</p></a>`;
+const topicCard = x => `<a class="tcard" href="${x.h}"><div class="ti"><img src="${x.i}" alt="" loading="lazy"><span class="pill">${x.h.startsWith('#/tarot/') && !/today|yesno/.test(x.h) ? '부적 1장' : '무료'}</span></div><b>${x.t}</b><p>${x.d}</p></a>`;
 const topicBox = (cat, all) => `<div class="tchips">${TCATS.map(c => `<button class="tchip ${c === cat ? 'on' : ''}" data-c="${c}">${c}</button>`).join('')}</div><div class="tgrid">${TOPICS.filter(x => all || (cat === '인기' ? x.pop : x.c === cat)).slice(0, all ? 99 : 6).map(topicCard).join('')}</div>`;
 const bindTopics = box => { box.onclick = e => { const b = e.target.closest('.tchip'); if (!b) return; box.innerHTML = topicBox(b.dataset.c, box.dataset.all === '1'); }; };
 const sec = (t, more) => `<div class="sec"><h2>${t}</h2>${more ? `<a href="${more[0]}">${more[1]} ›</a>` : ''}</div>`;
@@ -281,13 +281,13 @@ route(/^\/match$/, async () => {
 const deck = id => `/deck/${id}.webp`;
 route(/^\/tarot$/, async () => {
   const T = await tarot();
-  view.innerHTML = `<h1>타로와 운세</h1><p class="muted">고민에 맞는 배열을 고르고, 오늘의 운세도 함께 보세요.</p><div class="rows" style="margin-top:14px"><a class="row" href="#/today"><span class="ic">☀️</span><span class="tx"><b>오늘의 운세</b><small>오늘의 일진과 내 일간 흐름</small></span><span class="tag">무료</span><i>›</i></a><a class="row" href="#/saju"><span class="ic">🧭</span><span class="tx"><b>내 명식과 대운표</b><small>만세력으로 보는 타고난 결</small></span><span class="tag">무료</span><i>›</i></a></div><h2 style="margin-top:24px">타로</h2><div class="rows" style="margin-top:14px">${T.GENRES.map(g => `<a class="row" href="#/tarot/${g.id}"><span class="ic">${TG[g.id][0]}</span><span class="tx"><b>${g.label}</b><small>${TG[g.id][1]} · ${g.spread.length}장</small></span><span class="tag">무료</span><i>›</i></a>`).join('')}</div>${DISC}`;
+  view.innerHTML = `<h1>타로와 운세</h1><p class="muted">고민에 맞는 배열을 고르고, 오늘의 운세도 함께 보세요.</p><div class="rows" style="margin-top:14px"><a class="row" href="#/today"><span class="ic">☀️</span><span class="tx"><b>오늘의 운세</b><small>오늘의 일진과 내 일간 흐름</small></span><span class="tag">무료</span><i>›</i></a><a class="row" href="#/saju"><span class="ic">🧭</span><span class="tx"><b>내 명식과 대운표</b><small>만세력으로 보는 타고난 결</small></span><span class="tag">무료</span><i>›</i></a></div><h2 style="margin-top:24px">타로</h2><div class="rows" style="margin-top:14px">${T.GENRES.map(g => `<a class="row" href="#/tarot/${g.id}"><span class="ic">${TG[g.id][0]}</span><span class="tx"><b>${g.label}</b><small>${TG[g.id][1]} · ${g.spread.length}장</small></span>${g.planId ? '<span class="tag paid">부적 1장</span>' : '<span class="tag">무료</span>'}<i>›</i></a>`).join('')}<p class="note" style="margin-top:12px">카드 뽑기와 한 줄 풀이는 모두 무료예요. 오늘의 타로와 예/아니오는 상세 풀이까지 무료이고, 나머지는 상세 풀이를 부적 1장으로 열 수 있어요.</p></div>${DISC}`;
 }, 'tarot');
 
 route(/^\/tarot\/([a-z]+)$/, async m => {
   const T = await tarot(); const g = T.genreById(m[1]); if (!g) return (location.hash = '#/tarot');
   const needQ = !['today'].includes(g.id);
-  view.innerHTML = `<a class="muted" href="#/tarot">← 타로 목록</a><h1 style="margin-top:6px">${g.label}</h1><p class="muted">${g.spread.length}장을 뽑아요.</p>
+  view.innerHTML = `<a class="muted" href="#/tarot">← 타로 목록</a><h1 style="margin-top:6px">${g.label}</h1><p class="muted">${g.spread.length}장을 뽑아요. ${g.planId ? '카드 뽑기와 한 줄 풀이는 무료이고, 상세 풀이는 부적 1장으로 열 수 있어요.' : '상세 풀이까지 무료예요.'}</p>
   ${needQ ? `<label class="f">마음속 질문 <span class="muted" style="font-weight:400">(선택)</span></label><textarea id="q" maxlength="300" placeholder="${g.id === 'yesno' ? '예 또는 아니오로 답할 수 있게 적어 보세요' : '궁금한 상황을 편하게 적어 주세요'}"></textarea>` : '<p class="note">질문 없이 오늘 하루를 비춰 봐요. 마음을 가라앉히고 시작해 보세요.</p>'}
   <button class="btn gold" id="shuf" style="margin-top:20px">카드 섞기</button><div id="stage"></div>`;
   const pq = sessionStorage.getItem('insang.q'); if (pq && $('#q')) { $('#q').value = pq; sessionStorage.removeItem('insang.q'); }
@@ -316,28 +316,61 @@ async function startReading(T, g, q) {
   $('#all').onclick = () => { document.querySelectorAll('.flip').forEach((f, i) => setTimeout(() => f.classList.add('open'), i * 200)); setTimeout(check, picks.length * 200 + 300); $('#all').style.display = 'none'; };
 }
 
-function resultHtml(T, g, q, picks, out) {
-  const f = out.free, ch = out.full.chapters.filter(c => ['cards', 'flow', 'timing', 'caution', 'summary'].includes(c.id));
-  const TT = { cards: '카드별 풀이', flow: '전체 흐름', timing: '언제, 무엇을', caution: '조심할 점', summary: '총평' };
+// 무료로 보이는 부분: 한 줄 풀이, 예/아니오 기울기, 뽑힌 카드와 열쇠말
+function freeHtml(T, q, f) {
   return `${q ? `<p class="note">질문: ${esc(q)}</p>` : ''}
   <div class="sipbox">${f.care ? '' : '<span class="kw">한 줄 풀이</span>'}<p style="margin:6px 0 0;font-family:var(--serif);font-size:17px">${esc(f.summary)}</p></div>
   ${f.yesno ? `<div class="yes"><b>${{ yes: '예', no: '아니오', wait: '기다려요', maybe: '반반' }[f.yesno.lean] || '흐름을 봐요'}</b><span>${esc(f.yesno.line)}</span></div>` : ''}
-  <h2>뽑힌 카드</h2><div class="card">${f.cards.map(c => `<div class="cardrow"><img class="${c.reversed ? 'rev' : ''}" src="${deck(c.id)}" alt="${esc(c.ko)}"><div><div class="r">${c.roleLabel} · ${c.reversed ? '역방향' : '정방향'}</div><b>${esc(c.ko)}</b><div class="ckw">${(c.keywords || []).map(k => '#' + esc(k)).join(' ')}</div><p>${esc(c.line)}</p></div></div>`).join('')}</div>
-  <h2>자세히 읽기</h2>${ch.map((c, i) => `<details class="acc" ${i === 0 ? 'open' : ''}><summary>${TT[c.id]}</summary><div class="in">${c.paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}</div></details>`).join('')}
-  <p class="disc">${esc(T.DISCLAIMER)}</p>`;
+  <h2>뽑힌 카드</h2><div class="card">${f.cards.map(c => `<div class="cardrow"><img class="${c.reversed ? 'rev' : ''}" src="${deck(c.id)}" alt="${esc(c.ko)}"><div><div class="r">${c.roleLabel} · ${c.reversed ? '역방향' : '정방향'}</div><b>${esc(c.ko)}</b><div class="ckw">${(c.keywords || []).map(k => '#' + esc(k)).join(' ')}</div><p>${esc(c.line)}</p></div></div>`).join('')}</div>`;
 }
+const chaptersHtml = ch => ch.map((c, i) => `<details class="acc" ${i === 0 ? 'open' : ''}><summary>${esc(c.title)}</summary><div class="in">${c.paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}</div></details>`).join('');
+const LOCK_TITLES = ['카드별 풀이', '전체 흐름', '언제, 무엇을', '조심할 점', '도사 총평'];
+const saveHist = h => { const list = (store.get().tarot || []).filter(x => x.t !== h.t); list.unshift(h); list.sort((a, b) => b.t - a.t); store.set({ tarot: list.slice(0, 30) }); };
+const tarotOpen = h => fetch('/api/tarot/open', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ genre: h.g, picks: h.picks, question: h.q || '' }) });
+
+// 상세 풀이 칸(#detail): 오늘의 타로·예/아니오는 바로 열리고, 나머지는 부적 1장으로 연다. 한 번 연 풀이는 다시 볼 때 부적을 쓰지 않는다.
+async function openDetail(T, g, h) {
+  const box = $('#detail'); if (!box) return;
+  const wait = msg => { box.innerHTML = `<div class="card" style="text-align:center"><p class="dots3" style="justify-content:center"><i></i><i></i><i></i></p><p class="muted" style="margin:6px 0 0">${msg}</p></div>`; };
+  const fail = () => { box.innerHTML = '<div class="card"><p class="muted" style="margin:0">상세 풀이를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p></div>'; };
+  if (h.rid) {
+    wait('풀이를 불러오는 중…');
+    try { const r = await fetch(`/api/tarot/reading?id=${h.rid}&k=${h.rk}`); if (r.ok) { box.innerHTML = chaptersHtml((await r.json()).chapters); return; } } catch { return fail(); }
+  }
+  if (!g.planId) {
+    wait('풀이를 불러오는 중…');
+    try { const r = await (await tarotOpen(h)).json(); box.innerHTML = r.chapters ? chaptersHtml(r.chapters) : r.care ? `<div class="card"><p style="margin:0">${esc(r.message)}</p></div>` : ''; if (!r.chapters && !r.care) fail(); } catch { fail(); }
+    return;
+  }
+  let w = null; try { w = await (await fetch('/api/wallet')).json(); } catch {}
+  const has = w?.tickets || 0, tester = !!w?.tester;
+  box.innerHTML = `<div class="lock"><ul>${LOCK_TITLES.map(t => `<li>${t}</li>`).join('')}</ul>
+    <p class="muted">${tester ? '테스터 인증됨: 부적 없이 열 수 있어요.' : has > 0 ? `내 부적 ${has}장 · 상세 풀이에 1장을 써요.` : '상세 풀이는 부적 1장으로 열 수 있어요. 한 번 열면 다시 볼 때는 부적을 쓰지 않아요.'}</p>
+    <button class="btn gold" id="unlock">${tester ? '상세 풀이 열기' : has > 0 ? '부적 1장으로 상세 풀이 열기' : '부적 구매하고 상세 풀이 열기'}</button></div>`;
+  $('#unlock').onclick = async () => {
+    if (!tester && has <= 0) { sessionStorage.setItem('insang.back', '#/reading/' + h.t); location.hash = '#/shop'; return; }
+    wait('도사가 카드를 읽고 있어요. 조금만 기다려 주세요…');
+    let res = null, r = null; try { res = await tarotOpen(h); r = await res.json(); } catch {}
+    if (r?.chapters) { if (r.id) { h.rid = r.id; h.rk = r.key; saveHist(h); } box.innerHTML = chaptersHtml(r.chapters); loadWallet(); return; }
+    if (r?.care) { box.innerHTML = `<div class="card"><p style="margin:0">${esc(r.message)}</p></div>`; return; }
+    if (res?.status === 402) { toast('부적이 필요해요'); sessionStorage.setItem('insang.back', '#/reading/' + h.t); location.hash = '#/shop'; return; }
+    toast(r?.error && r.error.length > 6 ? r.error : '풀이를 열지 못했어요. 부적은 쓰이지 않았어요.'); openDetail(T, g, h);
+  };
+}
+
 async function showResult(T, g, q, picks, out) {
   const box = $('#res'); if (!box) return;
-  box.innerHTML = resultHtml(T, g, q, picks, out) + `<a class="btn gold" href="#/tarot/${g.id}" style="margin-top:14px">한 번 더 뽑기</a><a class="btn ghost" href="#/me" style="margin-top:10px">내 결과에서 다시 보기</a>`;
-  const hist = store.get().tarot || []; hist.unshift({ t: Date.now(), g: g.id, q, picks });
-  store.set({ tarot: hist.slice(0, 30) });
+  const h = { t: Date.now(), g: g.id, q, picks }; saveHist(h);
+  box.innerHTML = freeHtml(T, q, out.free) + `<h2>자세히 읽기</h2><div id="detail"></div><p class="disc">${esc(T.DISCLAIMER)}</p><a class="btn ghost" href="#/tarot/${g.id}" style="margin-top:14px">한 번 더 뽑기</a>`;
   box.scrollIntoView({ behavior: 'smooth' });
+  openDetail(T, g, h);
 }
 
 route(/^\/reading\/(\d+)$/, async m => {
   const T = await tarot(); const h = (store.get().tarot || []).find(x => String(x.t) === m[1]); if (!h) return (location.hash = '#/me');
   const g = T.genreById(h.g); const out = await T.read(h.g, h.picks, h.q);
-  view.innerHTML = `<a class="muted" href="#/me">← 내 결과</a><h1 style="margin:6px 0 14px">${g.label}</h1>${resultHtml(T, g, h.q, h.picks, out)}`;
+  view.innerHTML = `<a class="muted" href="#/me">← 내 결과</a><h1 style="margin:6px 0 14px">${g.label}</h1>${freeHtml(T, h.q, out.free)}<h2>자세히 읽기</h2><div id="detail"></div><p class="disc">${esc(T.DISCLAIMER)}</p>`;
+  openDetail(T, g, h);
 }, 'me');
 
 /* ---------- 내 결과 ---------- */
@@ -453,13 +486,13 @@ route(/^\/shop$/, async () => {
   const draw = () => {
     const p = plans.find(x => x.id === sel);
     view.innerHTML = `<h1>이용권</h1>
-    <div class="tk-have"><img src="/img/dosa.webp" alt=""><div><small>내 부적</small><b>${w.tickets}장</b></div><span>도사 질문 1회 = 부적 1장</span></div>
+    <div class="tk-have"><img src="/img/dosa.webp" alt=""><div><small>내 부적</small><b>${w.tickets}장</b></div><span>도사 질문 1회 = 1장<br>타로 상세 풀이 1회 = 1장</span></div>
     <div class="plans">${plans.map(x => `<button class="plan ${x.id === sel ? 'on' : ''}" data-p="${x.id}"><span class="pl"><b>${x.label}</b>${x.tag ? `<em>${x.tag}</em>` : ''}<small>장당 ${won(x.per)}</small></span><span class="pr">${x.off > 0 ? `<i>-${x.off}%</i>` : ''}<b>${won(x.price)}</b></span></button>`).join('')}</div>
     <label class="chk" style="margin:14px 2px"><input type="checkbox" id="agree"> <span><a href="#/terms" style="text-decoration:underline">이용약관</a>과 <a href="#/refund" style="text-decoration:underline">환불 안내</a>를 확인했어요</span></label>
     <button class="btn gold" id="buy" ${canBuy ? '' : 'disabled'}>${canBuy ? `${p.label} 구매하기 (${won(p.price)})` : '결제를 준비하고 있어요'}</button>
     ${w.tester ? '<p class="note">테스터 인증됨: 실제 결제 없이 부적이 바로 들어와요.</p>' : ''}
     <ul class="dots" style="margin-top:18px">
-      <li>도사에게 묻는 무료 질문 2번을 다 쓴 뒤부터 부적이 쓰여요. 사주, 오늘의 운세, 타로, 궁합은 계속 무료예요.</li>
+      <li>부적은 도사 질문(무료 2번을 다 쓴 뒤)과 타로 상세 풀이에 1장씩 쓰여요. 한 번 연 타로 풀이는 다시 볼 때 부적을 쓰지 않아요.</li><li>사주, 오늘의 운세, 궁합, 타로 카드 뽑기와 한 줄 풀이, 오늘의 타로, 예/아니오는 계속 무료예요.</li>
       <li>부적은 구매일로부터 1년 동안 쓸 수 있어요. 7일 자유 이용권은 구매 후 7일 동안 쓸 수 있어요.</li>
       <li>한 번도 쓰지 않은 부적은 구매 후 7일 안에 전액 환불돼요. 일부를 썼다면 쓴 만큼(1장 680원 기준)을 빼고 환불돼요.</li>
       <li>부적은 구매한 기기의 브라우저에 연결돼요. 브라우저 기록을 지워 부적이 보이지 않으면 문의해 주세요.</li>
@@ -479,7 +512,7 @@ route(/^\/pay\/done(?:\?(.*))?$/, async m => {
   const q = new URLSearchParams(m[1] || ''), id = q.get('id') || '', k = q.get('k') || '', here = location.hash;
   const st = async () => { try { const r = await fetch(`/api/order/status?id=${encodeURIComponent(id)}&k=${encodeURIComponent(k)}`); return r.ok ? await r.json() : { state: 'none' }; } catch { return null; } };
   const show = s => {
-    if (s?.state === 'paid') { view.innerHTML = `<div class="paydone"><img src="/img/dosa.webp" alt=""><h1>부적 ${s.got}장이 들어왔어요</h1><p class="muted">지금 내 부적은 ${s.tickets}장이에요.</p><a class="btn gold" href="#/ask">도사에게 묻기</a><a class="btn ghost" href="#/" style="margin-top:10px">홈으로</a></div>`; loadWallet(); return true; }
+    if (s?.state === 'paid') { view.innerHTML = `<div class="paydone"><img src="/img/dosa.webp" alt=""><h1>부적 ${s.got}장이 들어왔어요</h1><p class="muted">지금 내 부적은 ${s.tickets}장이에요.</p>${sessionStorage.getItem('insang.back') ? `<a class="btn gold" href="${esc(sessionStorage.getItem('insang.back'))}">보던 타로 풀이로 돌아가기</a><a class="btn ghost" href="#/ask" style="margin-top:10px">도사에게 묻기</a>` : '<a class="btn gold" href="#/ask">도사에게 묻기</a>'}<a class="btn ghost" href="#/" style="margin-top:10px">홈으로</a></div>`; sessionStorage.removeItem('insang.back'); loadWallet(); return true; }
     if (s?.state === 'canceled') { view.innerHTML = '<div class="paydone"><h1>환불된 주문이에요</h1><a class="btn" href="#/shop">이용권으로 돌아가기</a></div>'; return true; }
     if (s?.state === 'none') { view.innerHTML = '<div class="paydone"><h1>주문을 찾지 못했어요</h1><a class="btn" href="#/shop">이용권으로 돌아가기</a></div>'; return true; }
     return false;
@@ -502,10 +535,10 @@ route(/^\/refund$/, async () => { view.innerHTML = legal('환불 안내', '2026�
 route(/^\/terms$/, async () => {
   view.innerHTML = legal('이용약관', '2026년 12월 3일', `
 <h3>제1조 (목적)</h3><p>이 약관은 애드블스(이하 "회사")가 제공하는 인생핀다 사주 서비스(https://insang.pinda.kr, 이하 "서비스")의 이용 조건과 절차, 회사와 이용자의 권리·의무 및 책임 사항을 정하는 것을 목적으로 합니다.</p>
-<h3>제2조 (정의)</h3><p><strong>서비스</strong>: 회사가 제공하는 사주·타로·운세 콘텐츠와 상담 서비스를 말합니다.<br><strong>이용자</strong>: 이 약관에 따라 서비스를 이용하는 사람을 말합니다. 서비스는 회원가입 없이 이용합니다.<br><strong>신통 도사</strong>: 이용자의 고민에 답하는 상담 캐릭터입니다. AI로 만든 캐릭터이며 실제 인물이 아니고, 답변은 AI가 사주 계산값을 바탕으로 작성합니다.<br><strong>부적(이용권)</strong>: 무료 질문 횟수를 모두 쓴 이용자가 구매해 신통 도사에게 추가로 질문할 수 있는 유료 이용권을 말합니다.</p>
+<h3>제2조 (정의)</h3><p><strong>서비스</strong>: 회사가 제공하는 사주·타로·운세 콘텐츠와 상담 서비스를 말합니다.<br><strong>이용자</strong>: 이 약관에 따라 서비스를 이용하는 사람을 말합니다. 서비스는 회원가입 없이 이용합니다.<br><strong>신통 도사</strong>: 이용자의 고민에 답하는 상담 캐릭터입니다. AI로 만든 캐릭터이며 실제 인물이 아니고, 답변은 AI가 사주 계산값을 바탕으로 작성합니다.<br><strong>부적(이용권)</strong>: 신통 도사에게 추가로 질문하거나 타로 상세 풀이를 여는 데 쓰는 유료 이용권을 말합니다.<br><strong>타로 상세 풀이</strong>: 이용자가 뽑은 카드를 바탕으로 회사가 미리 작성한 글을 조합하고 도사 총평을 더해 제공하는 유료 디지털 콘텐츠를 말합니다.</p>
 <h3>제3조 (약관의 효력과 변경)</h3><p>이 약관은 서비스 화면에 게시함으로써 효력이 발생합니다. 회사는 관련 법령을 위반하지 않는 범위에서 약관을 변경할 수 있으며, 변경 시 적용일과 변경 사유를 적용일 7일 전부터 서비스 화면에 공지합니다. 이용자에게 불리한 변경은 30일 전에 공지합니다.</p>
 <h3>제4조 (서비스의 제공)</h3><p>회사는 만세력과 일주 풀이, 오늘의 운세, 타로, 궁합, 신통 도사 상담을 제공합니다. 서비스는 연중무휴 24시간 제공함을 원칙으로 하되, 시스템 점검, 설비 장애, 통신 두절, 천재지변 등 불가피한 사유가 있으면 일시 중단될 수 있습니다.</p>
-<h3>제5조 (무료 이용과 부적)</h3><p>만세력과 일주 풀이, 오늘의 운세, 타로, 궁합은 무료입니다. 신통 도사 상담은 한 사람(기기)당 2회까지 무료이며, 무료 횟수는 회사 정책에 따라 바뀔 수 있습니다.</p><p>무료 횟수를 모두 쓴 이용자는 부적을 구매해 이어서 질문할 수 있습니다. 질문 1회에 부적 1장을 씁니다. 답변을 받지 못한 질문에는 부적이 쓰이지 않습니다.</p><p>부적은 구매일로부터 1년 동안, 7일 자유 이용권으로 받은 부적은 구매 후 7일 동안 유효하며, 유효기간이 지난 부적은 소멸합니다. 유효기간이 먼저 끝나는 부적부터 쓰입니다.</p><p>부적은 구매한 기기의 브라우저에 연결됩니다. 브라우저 기록을 지우거나 기기를 바꿔 부적이 보이지 않으면 문의처로 요청해 주세요. 결제 내역을 확인한 뒤 다시 연결해 드립니다.</p>
+<h3>제5조 (무료 이용과 부적)</h3><p>만세력과 일주 풀이, 오늘의 운세, 궁합, 타로 카드 뽑기와 한 줄 풀이, 오늘의 타로와 예/아니오 상세 풀이는 무료입니다. 신통 도사 상담은 한 사람(기기)당 2회까지 무료이며, 무료 범위는 회사 정책에 따라 바뀔 수 있습니다.</p><p>무료 횟수를 모두 쓴 뒤의 도사 질문 1회, 그리고 타로 상세 풀이 1회를 여는 데 부적 1장을 씁니다. 답변이나 풀이를 받지 못한 경우에는 부적이 쓰이지 않습니다. 한 번 연 타로 상세 풀이는 연 기기에서 다시 볼 때 부적을 쓰지 않습니다.</p><p>부적은 구매일로부터 1년 동안, 7일 자유 이용권으로 받은 부적은 구매 후 7일 동안 유효하며, 유효기간이 지난 부적은 소멸합니다. 유효기간이 먼저 끝나는 부적부터 쓰입니다.</p><p>부적은 구매한 기기의 브라우저에 연결됩니다. 브라우저 기록을 지우거나 기기를 바꿔 부적이 보이지 않으면 문의처로 요청해 주세요. 결제 내역을 확인한 뒤 다시 연결해 드립니다.</p>
 <h3>제6조 (결제와 환불)</h3><p>부적의 결제는 페이앱(PayApp)을 통한 신용카드, 계좌이체, 휴대폰 결제 등으로 이루어집니다.</p>${REFUND_HTML}
 <h3>제7조 (이용자의 의무)</h3><p>이용자는 서비스를 자동화된 수단으로 과도하게 호출하거나 시스템에 부하를 주는 행위, 서비스의 콘텐츠를 무단으로 복제·배포하거나 상업적으로 이용하는 행위, 타인의 명예를 훼손하거나 불법적인 목적으로 서비스를 이용하는 행위, 회사의 사전 동의 없이 서비스를 영리 목적으로 재판매하는 행위를 해서는 안 됩니다.</p>
 <h3>제8조 (서비스 내용의 성격과 책임의 한계)</h3><p>서비스가 제공하는 모든 해석과 조언은 전통 이론에 기반한 참고 정보이며, 미래를 확정적으로 예측하거나 보증하지 않습니다. 서비스는 의료·법률·세무·투자 등 전문 자격을 요하는 조언을 제공하지 않으며, 이를 대체할 수 없습니다.</p><p>이용자가 서비스의 해석을 근거로 내린 결정과 그 결과에 대한 책임은 이용자 본인에게 있습니다. 회사는 천재지변, 불가항력, 이용자의 귀책 사유로 발생한 손해에 대해 책임을 지지 않습니다.</p>
@@ -520,13 +553,14 @@ route(/^\/privacy$/, async () => {
 <h3>1. 처리하는 정보와 목적</h3>
 <p><strong>생년월일, 태어난 시간, 성별</strong><br>만세력과 일주 풀이, 오늘의 운세, 궁합 계산에 씁니다. 계산은 이용자의 기기에서 이루어지고, 입력값은 이용자 기기의 브라우저에만 저장되며 회사 서버로 전송하지 않습니다.</p>
 <p><strong>신통 도사 상담 질문과 사주 여덟 글자(간지), 성별</strong><br>답변을 만들기 위해 서버를 거쳐 AI 서비스로 전송합니다. 이름과 생년월일은 전송하지 않으며, 질문과 답변은 회사 서버에 저장하지 않고 이용자 기기에만 기록됩니다.</p>
+<p><strong>부적으로 연 타로 상세 풀이(뽑은 카드, 적은 질문, 도사 총평)</strong><br>다시 볼 수 있도록 서버에 저장합니다. 도사 총평을 만들기 위해 뽑은 카드와 질문이 AI 서비스로 전송됩니다.</p>
 <p><strong>결제 내역(상품, 금액, 일시, 결제사 거래번호)과 이용권 지갑 식별값</strong><br>결제 처리, 부적 적립과 사용, 환불·문의 응대에 씁니다. 결제할 때 결제사에 입력한 휴대폰 번호나 카드 정보는 회사가 저장하지 않습니다.</p>
 <p><strong>쿠키</strong><br>무료 질문 사용 횟수와 이용권 지갑을 이 기기에 연결하기 위해 씁니다.</p>
 <p><strong>접속 IP 주소</strong><br>과도한 호출을 막기 위해 알아볼 수 없게 바꾼 값으로 하루 사용 횟수만 셉니다.</p>
 <h3>2. 보유 및 이용 기간</h3>
-<p>결제 기록: 「전자상거래 등에서의 소비자보호에 관한 법률」에 따라 5년 보관합니다.<br>이용권 지갑과 부적 사용 기록: 부적의 유효기간이 끝난 뒤 결제 기록과 같은 기간 보관합니다.<br>IP 기반 하루 사용 횟수: 2일 뒤 자동 삭제합니다.<br>기기에 저장된 생일, 타로 기록, 상담 기록: 메뉴의 "저장된 생년정보 삭제" 또는 브라우저 기록 삭제로 이용자가 직접 지울 수 있습니다.</p>
+<p>결제 기록: 「전자상거래 등에서의 소비자보호에 관한 법률」에 따라 5년 보관합니다.<br>이용권 지갑과 부적 사용 기록: 부적의 유효기간이 끝난 뒤 결제 기록과 같은 기간 보관합니다.<br>부적으로 연 타로 상세 풀이: 연 날로부터 365일 보관한 뒤 삭제합니다.<br>IP 기반 하루 사용 횟수: 2일 뒤 자동 삭제합니다.<br>기기에 저장된 생일, 타로 기록, 상담 기록: 메뉴의 "저장된 생년정보 삭제" 또는 브라우저 기록 삭제로 이용자가 직접 지울 수 있습니다.</p>
 <h3>3. 처리 위탁 및 국외 이전</h3>
-<p>Cloudflare, Inc. (미국): 서비스 서버 운영, 결제·이용권 데이터 저장<br>(주)유디아이디 페이앱: 부적 결제 처리(상품명, 결제 금액 전달)<br>Anthropic, PBC (미국): 신통 도사 답변 생성. 질문 내용과 사주 여덟 글자, 성별이 전송되며 이름과 생년월일은 전송하지 않습니다.</p>
+<p>Cloudflare, Inc. (미국): 서비스 서버 운영, 결제·이용권 데이터 저장<br>(주)유디아이디 페이앱: 부적 결제 처리(상품명, 결제 금액 전달)<br>Anthropic, PBC (미국): 신통 도사 답변과 타로 상세 풀이의 도사 총평 생성. 질문 내용과 사주 여덟 글자, 성별, 뽑은 카드가 전송되며 이름과 생년월일은 전송하지 않습니다.</p>
 <h3>4. 제3자 제공</h3><p>회사는 위 처리 위탁 외에 이용자의 개인정보를 제3자에게 제공하지 않습니다. 다만 법령에 따라 요구되는 경우는 예외입니다.</p>
 <h3>5. 이용자의 권리</h3><p>이용자는 언제든지 자신의 정보 열람, 정정, 삭제, 처리 정지를 요청할 수 있습니다. 아래 문의처로 요청하시면 지체 없이 처리합니다.</p>
 <h3>6. 파기 방법</h3><p>보유 기간이 끝나거나 목적이 달성된 정보는 복구할 수 없는 방법으로 지체 없이 삭제합니다.</p>

@@ -6,6 +6,7 @@ import { CARE } from './taro/frames.js';
 import { FORBIDDEN } from './taro/check-text.js';
 import { BRAND } from './brand.js';
 import { handlePay } from './pay.js';
+import { handleTarot } from './tarot.js';
 import { walletStore, walletFromCookie } from './wallet.js';
 
 export const ASK_LIMIT = 2;          // 한 사람당 무료(서비스) 질문 수. 날이 바뀌어도 다시 채워지지 않는다
@@ -194,6 +195,7 @@ export default {
       const res = await handlePay(req, url, config(env, url), env, await isTester(req, env));
       return res || json({ error: 'not_found' }, 404);
     }
+    if (url.pathname.startsWith('/api/tarot/')) return (await handleTarot(req, url, config(env, url), env, await isTester(req, env))) || json({ error: 'not_found' }, 404);
     if (url.pathname.startsWith('/api/')) return json({ error: 'not_found' }, 404);
     // 결제창이 돌아오는 주소: 앱 화면(#/pay/done)으로 넘긴다. PayApp 이 POST 로 와도 되게 303
     if (url.pathname === '/pay/done') return new Response(null, { status: 303, headers: { location: `/#/pay/done?id=${encodeURIComponent(url.searchParams.get('id') || '')}&k=${encodeURIComponent(url.searchParams.get('k') || '')}` } });

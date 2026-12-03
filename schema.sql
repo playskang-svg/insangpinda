@@ -8,3 +8,7 @@ CREATE INDEX IF NOT EXISTS orders_user ON orders (user_id);
 -- bucket = 주문 하나(o:<주문 id>). 적립 줄에만 expires_at 이 있고, 쓰기·환불은 같은 bucket 에 음수로 적는다.
 CREATE TABLE IF NOT EXISTS ledger (id INTEGER PRIMARY KEY AUTOINCREMENT, ref TEXT NOT NULL UNIQUE, wallet_id TEXT NOT NULL, bucket TEXT NOT NULL, delta INTEGER NOT NULL, expires_at TEXT, reason TEXT NOT NULL, at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS ledger_wallet ON ledger (wallet_id, bucket);
+
+-- 부적으로 연 타로 상세 풀이: 다시 볼 때는 부적을 쓰지 않는다. data.ai = 저장된 도사 총평
+CREATE TABLE IF NOT EXISTS readings (id TEXT PRIMARY KEY, wallet_id TEXT, genre TEXT NOT NULL, picks TEXT NOT NULL, question TEXT, created_at TEXT NOT NULL, data TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS readings_wallet ON readings (wallet_id, created_at);

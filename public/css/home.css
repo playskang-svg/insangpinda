@@ -132,3 +132,11 @@
 .paydone{text-align:center;padding:30px 6px}.paydone img{width:150px}.paydone h1{margin:10px 0 6px;font-size:23px}.paydone .btn{margin-top:18px}
 .legal h3{font-size:16.5px;margin:22px 0 8px}.legal h3:first-child{margin-top:0}.legal p{font-size:14.5px}
 .foot nav+nav{margin-top:10px;color:var(--sub)}
+
+.row .tag.paid{background:#fff3b8;color:#6a4a00}
+.lock{border:1px solid var(--line);border-radius:20px;background:var(--paper);padding:18px;text-align:center}
+.lock ul{list-style:none;margin:0 0 12px;padding:0;text-align:left}
+.lock li{position:relative;padding:12px 0 12px 30px;border-bottom:1px dashed var(--line);font-family:var(--serif);font-size:16px;color:#8b8779}
+.lock li:before{content:'🔒';position:absolute;left:2px;top:11px;font-size:14px}
+.lock li:last-child{border:0}
+.lock .btn{margin-top:12px}

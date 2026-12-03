@@ -1,2 +1,2 @@
-{"name":"insangpinda","private":true,"type":"module","scripts":{"build":"node build.mjs","test":"node --test tests/ask.test.mjs tests/pay.test.mjs","dev":"node serve.mjs"}}
+{"name":"insangpinda","private":true,"type":"module","scripts":{"build":"node build.mjs","test":"node --test tests/ask.test.mjs tests/pay.test.mjs tests/tarot.test.mjs","dev":"node serve.mjs"}}
 
