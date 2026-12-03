@@ -5,6 +5,7 @@ const esbuild = require('esbuild');
 const common = { bundle: true, minify: true, format: 'iife', target: 'es2020', nodePaths: ['C:/Window_DEV/PindaAI/node_modules'], logLevel: 'info' };
 await esbuild.build({ ...common, entryPoints: ['src/saju-entry.js'], outfile: 'public/js/saju.js' });
 await esbuild.build({ ...common, entryPoints: ['src/tarot-entry.js'], outfile: 'public/js/tarot.js' });
+await esbuild.build({ ...common, entryPoints: ['src/ziwei-entry.js'], outfile: 'public/js/ziwei.js' });
 // 공개 카드 파일: 열쇠말·한 줄 풀이만(카드 사전용 general 은 전체). 장르별 상세 문장은 서버(src/tarot.js)만 가진다.
 const lib = (await import('./src/taro/cards.gen.js')).default;
 const slim = { version: lib.version, count: lib.count, cards: {} };

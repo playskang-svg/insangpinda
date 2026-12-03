@@ -25,6 +25,9 @@ const md = t => {
   }
   flush(); return out.join('');
 };
+// 읽기 좋게: 문장마다 줄을 바꾸고 두 문장마다 문단을 나눈다
+const sentences = t => String(t).replace(/([.?!…])\s+/g, '$1\n').split('\n').map(s => s.trim()).filter(Boolean);
+const paras = (list, per = 2) => list.map(p => { const s = sentences(p), out = []; for (let i = 0; i < s.length; i += per) out.push('<p>' + s.slice(i, i + per).map(esc).join('<br>') + '</p>'); return '<div class="pg">' + out.join('') + '</div>'; }).join('');
 const acc = t => { const parts = String(t).split(/^## /m); const intro = parts.shift(); return '<div class="card prose" style="padding-bottom:6px">' + md(intro.replace(/\n+$/, '')) + '</div>' + parts.map((p, i) => { const [h, ...r] = p.split('\n'); return '<details class="acc"' + (i === 0 ? ' open' : '') + '><summary>' + esc(h) + '</summary><div class="in prose">' + md(r.join('\n')) + '</div></details>'; }).join(''); };
 const grad = p => `linear-gradient(135deg,${p?.main || '#2d3a6b'},${p?.accent || '#51407e'})`;
 const DISC = '<p class="disc">사주와 타로는 지금의 흐름을 돌아보는 참고용 해석이에요. 의료·법률·투자 같은 중요한 결정은 꼭 전문가와 상의해 주세요. 입력한 생일은 서버로 보내지 않고 이 기기에만 저장돼요.</p>';
@@ -59,7 +62,7 @@ function go() {
 window.addEventListener('hashchange', go);
 
 /* ---------- 홈 ---------- */
-const TG = { today: ['☀️', '하루 한 장'], yesno: ['❔', '한 장으로 답 듣기'], love: ['💗', '과거·현재·미래'], reunion: ['🌙', '그 사람 마음'], gunghap: ['💞', '두 사람의 흐름'], money: ['🪙', '돈의 흐름과 기회'], career: ['💼', '떠날까 남을까'], exam: ['📖', '준비와 변수'], life: ['🔮', '켈틱 크로스 10장'] };
+const TG = { today: ['☀️', '하루 한 장'], yesno: ['❔', '한 장으로 답 듣기'], love: ['💗', '과거·현재·미래'], reunion: ['🌙', '그 사람 마음'], gunghap: ['💞', '두 사람의 흐름'], money: ['🪙', '돈의 흐름과 기회'], career: ['💼', '떠날까 남을까'], exam: ['📖', '준비와 변수'], life: ['🔮', '켈틱 크로스 10장'], relation: ['🤝', '나·상대·조언'], mind: ['🫧', '지금 마음·걸림돌·조언'] };
 const TOPICS = [
   { c: '연애', pop: 1, t: '새 연애의 시작', d: '싱글인 지금, 만남의 시기와 인연의 조건', h: '#/tarot/love', i: '/deck/cups-02.webp' },
   { c: '연애', pop: 1, t: '재회·속마음', d: '다시 연락할 때와 놓아야 할 때의 기준', h: '#/tarot/reunion', i: '/deck/m18-moon.webp' },
@@ -73,6 +76,10 @@ const TOPICS = [
   { c: '나/고민', pop: 1, t: '내 일주 캐릭터', d: '생일로 찾는 타고난 기질과 만세력', h: '#/saju', i: '/img/ilju/gyeongjin.webp' },
   { c: '나/고민', t: '인생 고민 종합', d: '켈틱 크로스 10장으로 길게 보기', h: '#/tarot/life', i: '/deck/m21-world.webp' },
   { c: '나/고민', t: '예 / 아니오', d: '한 장으로 가볍게 답 듣기', h: '#/tarot/yesno', i: '/deck/m00-fool.webp' },
+  { c: '나/고민', pop: 1, t: '내 마음 들여다보기', d: '지금 마음과 걸림돌, 조언 3장', h: '#/tarot/mind', i: '/deck/m02-high-priestess.webp' },
+  { c: '가족', t: '인간관계', d: '나와 상대, 풀어 갈 조언 3장', h: '#/tarot/relation', i: '/deck/cups-03.webp' },
+  { c: '나/고민', t: '자미두수', d: '열두 궁에 펼친 내 별자리', h: '#/ziwei', i: '/deck/m17-star.webp' },
+  { c: '돈/운세', t: '태국 점성술', d: '태어난 요일의 별과 힘이 되는 색', h: '#/thai', i: '/deck/m19-sun.webp' },
   { c: '가족', t: '가족 궁합', d: '부모님, 아이, 형제와의 케미', h: '#/match', i: '/img/ilju/eulchuk.webp' },
   { c: '가족', t: '일주 60캐릭터', d: '가족의 일주를 찾아 이야기 읽기', h: '#/chars', i: '/img/ilju/gimyo.webp' },
 ];
@@ -89,12 +96,14 @@ const FREE = [
   ['내 명식과 대운표', '생일로 여덟 글자와 10년 흐름표를 확인해요', '#/saju'],
   ['우리 궁합', '두 사람의 일주로 합과 충을 읽어요', '#/match'],
   ['타로 78장 카드 뜻', '정방향과 역방향 열쇠말을 한눈에 봐요', '#/cards'],
+  ['자미두수 명반', '태어난 시간으로 열두 궁의 별을 펼쳐 봐요', '#/ziwei'],
+  ['태국 점성술', '태어난 요일의 별과 힘이 되는 요일·색', '#/thai'],
 ];
 const GUIDE = [
   ['생년월일로 내 일주 찾기', '#/saju'], ['갑목부터 계수까지 일간 10가지', '#/stems'], ['두 일주의 궁합 찾아보기', '#/match'],
   ['일주 60캐릭터 모아 보기', '#/chars'], ['오늘의 일진과 띠 확인하기', '#/today'], ['내 대운표로 10년 흐름 보기', '#/saju'],
   ['타로 78장 카드 뜻 사전', '#/cards'], ['예/아니오 타로 한 장 뽑기', '#/tarot/yesno'], ['켈틱 크로스 10장으로 길게 보기', '#/tarot/life'],
-  ['고민 적고 도사에게 묻기', '#/ask'],
+  ['고민 적고 도사에게 묻기', '#/ask'], ['자미두수 명반 세워 보기', '#/ziwei'], ['태국 점성술로 내 요일의 별 보기', '#/thai'],
 ];
 const FOOT = `<footer class="foot"><b>인생핀다 사주</b><p>사주와 타로는 지금의 흐름을 돌아보는 참고용 해석이에요. 의료·법률·투자 같은 중요한 결정은 꼭 전문가와 상의해 주세요.</p><p>입력한 생일과 타로 기록은 서버로 보내지 않고 이 기기에만 저장돼요.</p><nav><a href="#/saju">내 사주</a><a href="#/today">오늘의 운세</a><a href="#/tarot">타로</a><a href="#/match">궁합</a><a href="#/shop">이용권</a></nav><nav><a href="#/terms">이용약관</a><a href="#/privacy">개인정보처리방침</a><a href="#/refund">환불 안내</a></nav><p>상호 애드블스 · 대표 박서희 · 사업자등록번호 479-93-02093<br>문의 카카오톡 newtr · playskang@gmail.com</p><p>© 2026 인생핀다 사주</p></footer>`;
 
@@ -279,41 +288,112 @@ route(/^\/match$/, async () => {
 
 /* ---------- 타로 ---------- */
 const deck = id => `/deck/${id}.webp`;
+// 타로 길잡이: 신경 쓰이는 것 고르기 → 질문 적기(안 떠오르면 목록에서 고르기) → 카드 고르기
+const WORRY = [
+  { id: 'love', label: '연애', icon: '💗', genre: 'love', samples: [
+    ['그 사람은 나를 어떻게 생각할까요?', 'reunion'], ['새로운 인연은 언제쯤 올까요?', 'love'], ['지금 만나는 사람과 잘 될까요?', 'love'],
+    ['헤어진 그 사람에게 다시 연락해도 될까요?', 'reunion'], ['우리 두 사람, 잘 맞는 사이일까요?', 'gunghap']] },
+  { id: 'work', label: '일', icon: '💼', genre: 'career', samples: [
+    ['지금 회사를 옮겨도 될까요?', 'career'], ['이 일을 계속하는 게 맞을까요?', 'career'], ['새로 시작하려는 일이 잘 풀릴까요?', 'career'],
+    ['준비 중인 시험, 이번에 붙을 수 있을까요?', 'exam'], ['면접 결과가 좋게 나올까요?', 'exam']] },
+  { id: 'money', label: '돈', icon: '🪙', genre: 'money', samples: [
+    ['요즘 돈이 왜 이렇게 안 모일까요?', 'money'], ['올해 남은 기간 재물 흐름은 어떤가요?', 'money'], ['지금 큰돈을 써도 괜찮을까요?', 'money'], ['부업을 시작해도 될까요?', 'money']] },
+  { id: 'people', label: '인간관계', icon: '🤝', genre: 'relation', samples: [
+    ['그 친구와 다시 가까워질 수 있을까요?', 'relation'], ['직장 상사와의 갈등, 어떻게 풀어야 할까요?', 'relation'], ['가족과 자꾸 부딪히는데 어떻게 하면 좋을까요?', 'relation'], ['이 사람을 믿어도 될까요?', 'relation']] },
+  { id: 'mind', label: '내 마음', icon: '🫧', genre: 'mind', samples: [
+    ['요즘 왜 이렇게 마음이 불안할까요?', 'mind'], ['지금 내가 놓치고 있는 게 뭘까요?', 'mind'], ['쉬어도 될까요, 더 달려야 할까요?', 'mind'], ['앞으로 나는 어떤 방향으로 가야 할까요?', 'life']] },
+];
+
 route(/^\/tarot$/, async () => {
   const T = await tarot();
-  view.innerHTML = `<h1>타로와 운세</h1><p class="muted">고민에 맞는 배열을 고르고, 오늘의 운세도 함께 보세요.</p><div class="rows" style="margin-top:14px"><a class="row" href="#/today"><span class="ic">☀️</span><span class="tx"><b>오늘의 운세</b><small>오늘의 일진과 내 일간 흐름</small></span><span class="tag">무료</span><i>›</i></a><a class="row" href="#/saju"><span class="ic">🧭</span><span class="tx"><b>내 명식과 대운표</b><small>만세력으로 보는 타고난 결</small></span><span class="tag">무료</span><i>›</i></a></div><h2 style="margin-top:24px">타로</h2><div class="rows" style="margin-top:14px">${T.GENRES.map(g => `<a class="row" href="#/tarot/${g.id}"><span class="ic">${TG[g.id][0]}</span><span class="tx"><b>${g.label}</b><small>${TG[g.id][1]} · ${g.spread.length}장</small></span>${g.planId ? '<span class="tag paid">부적 1장</span>' : '<span class="tag">무료</span>'}<i>›</i></a>`).join('')}<p class="note" style="margin-top:12px">카드 뽑기와 한 줄 풀이는 모두 무료예요. 오늘의 타로와 예/아니오는 상세 풀이까지 무료이고, 나머지는 상세 풀이를 부적 1장으로 열 수 있어요.</p></div>${DISC}`;
+  let cat = null, genre = null;
+  view.innerHTML = `<h1>타로</h1>
+  <div class="guide">
+    <div class="dosa-say" style="margin-bottom:10px"><img src="/img/dosa.webp" alt="신통 도사" style="width:86px"><div class="bub" style="margin-bottom:14px">지금 가장 신경 쓰이는 게 뭐야?</div></div>
+    <div class="wchips" id="wc">${WORRY.map(w => `<button class="wchip" data-w="${w.id}"><i>${w.icon}</i>${w.label}</button>`).join('')}</div>
+    <div id="wq"></div>
+  </div>
+  <h2 style="margin-top:28px">배열을 직접 고르기</h2>
+  <div class="rows">${T.GENRES.map(g => `<a class="row" href="#/tarot/${g.id}"><span class="ic">${TG[g.id][0]}</span><span class="tx"><b>${g.label}</b><small>${TG[g.id][1]} · ${g.spread.length}장</small></span>${g.planId ? '<span class="tag paid">부적 1장</span>' : '<span class="tag">무료</span>'}<i>›</i></a>`).join('')}</div>
+  <p class="note" style="margin-top:12px">카드 고르기와 한 줄 풀이는 모두 무료예요. 오늘의 타로와 예/아니오는 상세 풀이까지 무료이고, 나머지는 상세 풀이를 부적 1장으로 열 수 있어요.</p>
+  <h2 style="margin-top:24px">운세</h2>
+  <div class="rows"><a class="row" href="#/today"><span class="ic">☀️</span><span class="tx"><b>오늘의 운세</b><small>오늘의 일진과 내 일간 흐름</small></span><span class="tag">무료</span><i>›</i></a><a class="row" href="#/saju"><span class="ic">🧭</span><span class="tx"><b>내 명식과 대운표</b><small>만세력으로 보는 타고난 결</small></span><span class="tag">무료</span><i>›</i></a><a class="row" href="#/ziwei"><span class="ic">🌌</span><span class="tx"><b>자미두수</b><small>열두 궁에 펼친 내 별자리</small></span><span class="tag">무료</span><i>›</i></a><a class="row" href="#/thai"><span class="ic">🪷</span><span class="tx"><b>태국 점성술</b><small>태어난 요일의 별과 힘이 되는 색</small></span><span class="tag">무료</span><i>›</i></a><a class="row" href="#/cards"><span class="ic">🃏</span><span class="tx"><b>타로 78장 카드 뜻</b><small>정방향과 역방향 열쇠말</small></span><span class="tag">무료</span><i>›</i></a></div>${DISC}`;
+  const wq = $('#wq');
+  const hint = () => { const g = T.genreById(genre); $('#ghint').textContent = `${g.label} 타로 · ${g.spread.length}장을 골라요`; };
+  $('#wc').onclick = e => {
+    const b = e.target.closest('.wchip'); if (!b) return;
+    cat = WORRY.find(w => w.id === b.dataset.w); genre = cat.genre;
+    [...$('#wc').children].forEach(x => x.classList.toggle('on', x === b));
+    wq.innerHTML = `<label class="f">무엇이 궁금한지 적어 주세요</label><textarea id="gq" maxlength="300" placeholder="떠오르는 대로 편하게 적어 주세요"></textarea>
+    <p class="muted" style="margin:16px 0 8px">질문이 바로 안 떠오르면…</p>
+    <div class="samples">${cat.samples.map(([q, g], i) => `<button class="sample" data-i="${i}">${esc(q)}</button>`).join('')}</div>
+    <p class="muted" id="ghint" style="margin:14px 0 8px;text-align:center"></p>
+    <button class="btn gold" id="gpick">카드 고르기</button>`;
+    hint();
+    wq.querySelector('.samples').onclick = ev => { const s = ev.target.closest('.sample'); if (!s) return; const [q, g] = cat.samples[+s.dataset.i]; $('#gq').value = q; genre = g; [...wq.querySelectorAll('.sample')].forEach(x => x.classList.toggle('on', x === s)); hint(); };
+    $('#gq').oninput = () => { if (!wq.querySelector('.sample.on')) return; const on = wq.querySelector('.sample.on'); if ($('#gq').value !== cat.samples[+on.dataset.i][0]) { on.classList.remove('on'); genre = cat.genre; hint(); } };
+    $('#gpick').onclick = () => { sessionStorage.setItem('insang.q', $('#gq').value.trim()); sessionStorage.setItem('insang.auto', '1'); location.hash = '#/tarot/' + genre; };
+    wq.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
 }, 'tarot');
 
 route(/^\/tarot\/([a-z]+)$/, async m => {
   const T = await tarot(); const g = T.genreById(m[1]); if (!g) return (location.hash = '#/tarot');
   const needQ = !['today'].includes(g.id);
-  view.innerHTML = `<a class="muted" href="#/tarot">← 타로 목록</a><h1 style="margin-top:6px">${g.label}</h1><p class="muted">${g.spread.length}장을 뽑아요. ${g.planId ? '카드 뽑기와 한 줄 풀이는 무료이고, 상세 풀이는 부적 1장으로 열 수 있어요.' : '상세 풀이까지 무료예요.'}</p>
+  view.innerHTML = `<a class="muted" href="#/tarot">← 타로</a><h1 style="margin-top:6px">${g.label}</h1><p class="muted">${g.spread.length}장을 골라요. ${g.planId ? '카드 고르기와 한 줄 풀이는 무료이고, 상세 풀이는 부적 1장으로 열 수 있어요.' : '상세 풀이까지 무료예요.'}</p>
   ${needQ ? `<label class="f">마음속 질문 <span class="muted" style="font-weight:400">(선택)</span></label><textarea id="q" maxlength="300" placeholder="${g.id === 'yesno' ? '예 또는 아니오로 답할 수 있게 적어 보세요' : '궁금한 상황을 편하게 적어 주세요'}"></textarea>` : '<p class="note">질문 없이 오늘 하루를 비춰 봐요. 마음을 가라앉히고 시작해 보세요.</p>'}
   <button class="btn gold" id="shuf" style="margin-top:20px">카드 섞기</button><div id="stage"></div>`;
-  const pq = sessionStorage.getItem('insang.q'); if (pq && $('#q')) { $('#q').value = pq; sessionStorage.removeItem('insang.q'); }
+  const pq = sessionStorage.getItem('insang.q'); if (pq !== null && $('#q')) $('#q').value = pq;
+  sessionStorage.removeItem('insang.q');
   $('#shuf').onclick = () => startReading(T, g, ($('#q')?.value || '').trim());
+  if (sessionStorage.getItem('insang.auto')) { sessionStorage.removeItem('insang.auto'); startReading(T, g, ($('#q')?.value || '').trim()); }
 }, 'tarot');
 
+// 섞기 → 78장을 펼쳐 N장 고르기 → 한 장씩 뒤집기
 async function startReading(T, g, q) {
   $('#shuf').style.display = 'none'; const ta = $('#q'); if (ta) ta.disabled = true;
-  const stage = $('#stage');
-  const back = deck('back');
+  const stage = $('#stage'), back = deck('back'), N = g.spread.length;
   stage.innerHTML = `<div class="stack shuf">${Array.from({ length: 7 }, () => `<img src="${back}" alt="">`).join('')}</div><p class="muted" style="text-align:center">카드를 섞는 중…</p>`;
-  const d = T.makeDraw(); const picks = d.order.slice(0, g.spread.length);
-  const readP = T.read(g.id, picks, q);
+  const d = T.makeDraw();
   await new Promise(r => setTimeout(r, 1700));
-  const cols = g.spread.length > 5 ? 5 : g.spread.length; const w = cols >= 5 ? 56 : cols === 3 ? 96 : 130;
-  const roles = (await readP).free.cards;
-  stage.innerHTML = `<p class="muted" style="text-align:center;margin:20px 0 0">카드를 하나씩 눌러 뒤집어 보세요.</p>
-  <div class="deal" style="grid-template-columns:repeat(${cols},${w}px)">${picks.map((p, i) => `<div class="slot"><div class="lbl">${roles[i].roleLabel}</div><div class="flip ${p.reversed ? 'rev' : ''}" data-i="${i}"><div class="fc"><img src="${back}" alt="뒤집기 전 카드"></div><div class="fc front"><img src="${deck(p.id)}" alt="${esc(roles[i].ko)}"></div></div></div>`).join('')}</div>
-  <button class="btn ghost" id="all">모두 뒤집기</button><div id="res"></div>`;
-  let shown = false;
-  const check = async () => {
-    if (shown || document.querySelectorAll('.flip.open').length < picks.length) return; shown = true;
-    const out = await readP; setTimeout(() => showResult(T, g, q, picks, out), 900);
+  if (!document.body.contains(stage)) return;
+  const ROWS = [20, 20, 20, 18]; let idx = 0;
+  stage.innerHTML = `<p class="pickmsg" id="pmsg">마음이 가는 카드를 <b>${N}장</b> 골라 주세요.</p>
+  <div class="fan" id="fan">${ROWS.map(n => `<div class="fanrow">${Array.from({ length: n }, (_, k) => `<button class="pickc" data-i="${idx++}" style="left:calc(${k} * (100% - 46px) / ${n - 1})" aria-label="카드 ${idx}"><img src="${back}" alt=""></button>`).join('')}</div>`).join('')}</div>
+  <button class="btn ghost" id="auto">도사에게 맡기기</button>`;
+  const chosen = [];
+  const reveal = async idxs => {
+    const picks = idxs.map(i => d.order[i]);
+    const readP = T.read(g.id, picks, q);
+    const cols = N > 5 ? 5 : N; const w = cols >= 5 ? 56 : cols === 3 ? 96 : 130;
+    const roles = (await readP).free.cards;
+    if (!document.body.contains(stage)) return;
+    stage.innerHTML = `<p class="muted" style="text-align:center;margin:20px 0 0">카드를 하나씩 눌러 뒤집어 보세요.</p>
+    <div class="deal" style="grid-template-columns:repeat(${cols},${w}px)">${picks.map((p, i) => `<div class="slot"><div class="lbl">${roles[i].roleLabel}</div><div class="flip ${p.reversed ? 'rev' : ''}" data-i="${i}"><div class="fc"><img src="${back}" alt="뒤집기 전 카드"></div><div class="fc front"><img src="${deck(p.id)}" alt="${esc(roles[i].ko)}"></div></div></div>`).join('')}</div>
+    <button class="btn ghost" id="all">모두 뒤집기</button><div id="res"></div>`;
+    let shown = false;
+    const check = async () => {
+      if (shown || document.querySelectorAll('.flip.open').length < picks.length) return; shown = true;
+      const out = await readP; setTimeout(() => showResult(T, g, q, picks, out), 900);
+    };
+    stage.onclick = e => { const f = e.target.closest('.flip'); if (f) { f.classList.add('open'); check(); } };
+    $('#all').onclick = () => { document.querySelectorAll('.flip').forEach((f, i) => setTimeout(() => f.classList.add('open'), i * 200)); setTimeout(check, picks.length * 200 + 300); $('#all').style.display = 'none'; };
+    stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
-  stage.onclick = e => { const f = e.target.closest('.flip'); if (f) { f.classList.add('open'); check(); } };
-  $('#all').onclick = () => { document.querySelectorAll('.flip').forEach((f, i) => setTimeout(() => f.classList.add('open'), i * 200)); setTimeout(check, picks.length * 200 + 300); $('#all').style.display = 'none'; };
+  let done = false;
+  const paintPick = () => {
+    document.querySelectorAll('.pickc').forEach(b => { const k = chosen.indexOf(+b.dataset.i); b.classList.toggle('on', k >= 0); b.dataset.n = k >= 0 ? k + 1 : ''; });
+    $('#pmsg').innerHTML = chosen.length < N ? `마음이 가는 카드를 <b>${N}장</b> 골라 주세요. <span>${chosen.length} / ${N}</span>` : '다 골랐어요. 카드를 펼칠게요.';
+  };
+  $('#fan').onclick = e => {
+    const b = e.target.closest('.pickc'); if (!b || done) return;
+    const i = +b.dataset.i, k = chosen.indexOf(i);
+    if (k >= 0) chosen.splice(k, 1); else if (chosen.length < N) chosen.push(i);
+    paintPick();
+    if (chosen.length === N) { done = true; setTimeout(() => reveal([...chosen]), 800); }
+  };
+  $('#auto').onclick = () => { if (done) return; done = true; const pool = Array.from({ length: 78 }, (_, i) => i).filter(i => !chosen.includes(i)); while (chosen.length < N) chosen.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]); paintPick(); setTimeout(() => reveal([...chosen]), 700); };
+  stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 // 무료로 보이는 부분: 한 줄 풀이, 예/아니오 기울기, 뽑힌 카드와 열쇠말
@@ -323,7 +403,7 @@ function freeHtml(T, q, f) {
   ${f.yesno ? `<div class="yes"><b>${{ yes: '예', no: '아니오', wait: '기다려요', maybe: '반반' }[f.yesno.lean] || '흐름을 봐요'}</b><span>${esc(f.yesno.line)}</span></div>` : ''}
   <h2>뽑힌 카드</h2><div class="card">${f.cards.map(c => `<div class="cardrow"><img class="${c.reversed ? 'rev' : ''}" src="${deck(c.id)}" alt="${esc(c.ko)}"><div><div class="r">${c.roleLabel} · ${c.reversed ? '역방향' : '정방향'}</div><b>${esc(c.ko)}</b><div class="ckw">${(c.keywords || []).map(k => '#' + esc(k)).join(' ')}</div><p>${esc(c.line)}</p></div></div>`).join('')}</div>`;
 }
-const chaptersHtml = ch => ch.map((c, i) => `<details class="acc" ${i === 0 ? 'open' : ''}><summary>${esc(c.title)}</summary><div class="in">${c.paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}</div></details>`).join('');
+const chaptersHtml = ch => ch.map((c, i) => `<details class="acc" ${i === 0 ? 'open' : ''}><summary>${esc(c.title)}</summary><div class="in">${paras(c.paragraphs)}</div></details>`).join('');
 const LOCK_TITLES = ['카드별 풀이', '전체 흐름', '언제, 무엇을', '조심할 점', '도사 총평'];
 const saveHist = h => { const list = (store.get().tarot || []).filter(x => x.t !== h.t); list.unshift(h); list.sort((a, b) => b.t - a.t); store.set({ tarot: list.slice(0, 30) }); };
 const tarotOpen = h => fetch('/api/tarot/open', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ genre: h.g, picks: h.picks, question: h.q || '' }) });
@@ -380,7 +460,8 @@ route(/^\/me$/, async () => {
   view.innerHTML = `<h1>내 결과</h1><p class="muted">이 기기에만 저장돼요. 브라우저 기록을 지우면 사라져요.</p>
   <h2>내 사주</h2>${s.me?.res ? `<a class="card" href="#/saju" style="display:block"><b style="font-family:var(--serif)">${esc(s.me.date)} 생${s.me.noTime || !s.me.time ? '' : ' ' + esc(s.me.time)}</b><p class="muted" style="margin:4px 0 0">눌러서 일주 풀이 다시 보기</p></a><button class="btn ghost" id="delme">내 생일 정보 지우기</button>` : '<div class="empty">아직 저장된 사주가 없어요.<br><a class="btn" href="#/saju" style="margin-top:14px">내 사주 보기</a></div>'}
   <h2>타로 기록</h2>${(s.tarot || []).length ? `<div class="list">${s.tarot.map(h => { const g = T.genreById(h.g); return `<a class="item" href="#/reading/${h.t}"><span><b>${g?.label || h.g}</b><br><span class="muted">${h.picks.map(p => T.cardById(p.id)?.ko).slice(0, 3).join(', ')}${h.picks.length > 3 ? ' 외' : ''}</span></span><span class="muted">${when(h.t)}</span></a>`; }).join('')}</div>` : '<div class="empty">아직 뽑은 카드가 없어요.<br><a class="btn gold" href="#/tarot/today" style="margin-top:14px">오늘의 타로</a></div>'}`;
-  if ((s.asks || []).length) view.insertAdjacentHTML('beforeend', '<h2>상담 기록</h2>' + s.asks.map(h => `<details class="acc"><summary>${esc(h.q.slice(0, 26))}${h.q.length > 26 ? '…' : ''}</summary><div class="in">${h.a.map(p => `<p>${esc(p)}</p>`).join('')}<p class="muted">${when(h.t)} · 신통 도사</p></div></details>`).join(''));
+  if ((s.asks || []).length) view.insertAdjacentHTML('beforeend', '<h2>상담 기록</h2>' + s.asks.map(h => `<details class="acc"><summary>${esc(h.q.slice(0, 26))}${h.q.length > 26 ? '…' : ''}</summary><div class="in">${paras(h.a)}<p class="muted">${when(h.t)} · 신통 도사</p></div></details>`).join(''));
+  if ((s.fort || []).length) view.insertAdjacentHTML('beforeend', '<h2>자미두수·태국 점성술 풀이</h2>' + s.fort.map(h => `<details class="acc"><summary>${esc(h.title)} · ${when(h.t)}</summary><div class="in">${h.story ? `<p class="note">함께 보고 싶은 이야기: ${esc(h.story)}</p>` : ''}${paras(h.a)}</div></details>`).join(''));
   const d = $('#delme'); if (d) d.onclick = () => { if (confirm('저장된 생일 정보를 지울까요?')) { store.set({ me: null }); go(); } };
 }, 'me');
 
@@ -486,13 +567,13 @@ route(/^\/shop$/, async () => {
   const draw = () => {
     const p = plans.find(x => x.id === sel);
     view.innerHTML = `<h1>이용권</h1>
-    <div class="tk-have"><img src="/img/dosa.webp" alt=""><div><small>내 부적</small><b>${w.tickets}장</b></div><span>도사 질문 1회 = 1장<br>타로 상세 풀이 1회 = 1장</span></div>
+    <div class="tk-have"><img src="/img/dosa.webp" alt=""><div><small>내 부적</small><b>${w.tickets}장</b></div><span>도사 질문·타로 상세 풀이<br>자미두수·태국 점성술 풀이 = 각 1장</span></div>
     <div class="plans">${plans.map(x => `<button class="plan ${x.id === sel ? 'on' : ''}" data-p="${x.id}"><span class="pl"><b>${x.label}</b>${x.tag ? `<em>${x.tag}</em>` : ''}<small>장당 ${won(x.per)}</small></span><span class="pr">${x.off > 0 ? `<i>-${x.off}%</i>` : ''}<b>${won(x.price)}</b></span></button>`).join('')}</div>
     <label class="chk" style="margin:14px 2px"><input type="checkbox" id="agree"> <span><a href="#/terms" style="text-decoration:underline">이용약관</a>과 <a href="#/refund" style="text-decoration:underline">환불 안내</a>를 확인했어요</span></label>
     <button class="btn gold" id="buy" ${canBuy ? '' : 'disabled'}>${canBuy ? `${p.label} 구매하기 (${won(p.price)})` : '결제를 준비하고 있어요'}</button>
     ${w.tester ? '<p class="note">테스터 인증됨: 실제 결제 없이 부적이 바로 들어와요.</p>' : ''}
     <ul class="dots" style="margin-top:18px">
-      <li>부적은 도사 질문(무료 2번을 다 쓴 뒤)과 타로 상세 풀이에 1장씩 쓰여요. 한 번 연 타로 풀이는 다시 볼 때 부적을 쓰지 않아요.</li><li>사주, 오늘의 운세, 궁합, 타로 카드 뽑기와 한 줄 풀이, 오늘의 타로, 예/아니오는 계속 무료예요.</li>
+      <li>부적은 도사 질문(무료 2번을 다 쓴 뒤), 타로 상세 풀이, 자미두수·태국 점성술의 도사 풀이에 1장씩 쓰여요. 한 번 연 타로 풀이는 다시 볼 때 부적을 쓰지 않아요.</li><li>사주, 오늘의 운세, 궁합, 타로 카드 고르기와 한 줄 풀이, 오늘의 타로, 예/아니오, 자미두수 명반과 태국 점성술의 기본 풀이는 계속 무료예요.</li>
       <li>부적은 구매일로부터 1년 동안 쓸 수 있어요. 7일 자유 이용권은 구매 후 7일 동안 쓸 수 있어요.</li>
       <li>한 번도 쓰지 않은 부적은 구매 후 7일 안에 전액 환불돼요. 일부를 썼다면 쓴 만큼(1장 680원 기준)을 빼고 환불돼요.</li>
       <li>부적은 구매한 기기의 브라우저에 연결돼요. 브라우저 기록을 지워 부적이 보이지 않으면 문의해 주세요.</li>
@@ -535,10 +616,10 @@ route(/^\/refund$/, async () => { view.innerHTML = legal('환불 안내', '2026�
 route(/^\/terms$/, async () => {
   view.innerHTML = legal('이용약관', '2026년 12월 3일', `
 <h3>제1조 (목적)</h3><p>이 약관은 애드블스(이하 "회사")가 제공하는 인생핀다 사주 서비스(https://insang.pinda.kr, 이하 "서비스")의 이용 조건과 절차, 회사와 이용자의 권리·의무 및 책임 사항을 정하는 것을 목적으로 합니다.</p>
-<h3>제2조 (정의)</h3><p><strong>서비스</strong>: 회사가 제공하는 사주·타로·운세 콘텐츠와 상담 서비스를 말합니다.<br><strong>이용자</strong>: 이 약관에 따라 서비스를 이용하는 사람을 말합니다. 서비스는 회원가입 없이 이용합니다.<br><strong>신통 도사</strong>: 이용자의 고민에 답하는 상담 캐릭터입니다. AI로 만든 캐릭터이며 실제 인물이 아니고, 답변은 AI가 사주 계산값을 바탕으로 작성합니다.<br><strong>부적(이용권)</strong>: 신통 도사에게 추가로 질문하거나 타로 상세 풀이를 여는 데 쓰는 유료 이용권을 말합니다.<br><strong>타로 상세 풀이</strong>: 이용자가 뽑은 카드를 바탕으로 회사가 미리 작성한 글을 조합하고 도사 총평을 더해 제공하는 유료 디지털 콘텐츠를 말합니다.</p>
+<h3>제2조 (정의)</h3><p><strong>서비스</strong>: 회사가 제공하는 사주·타로·운세 콘텐츠와 상담 서비스를 말합니다.<br><strong>이용자</strong>: 이 약관에 따라 서비스를 이용하는 사람을 말합니다. 서비스는 회원가입 없이 이용합니다.<br><strong>신통 도사</strong>: 이용자의 고민에 답하는 상담 캐릭터입니다. AI로 만든 캐릭터이며 실제 인물이 아니고, 답변은 AI가 사주 계산값을 바탕으로 작성합니다.<br><strong>부적(이용권)</strong>: 신통 도사에게 추가로 질문하거나 타로 상세 풀이, 자미두수·태국 점성술의 도사 풀이를 여는 데 쓰는 유료 이용권을 말합니다.<br><strong>타로 상세 풀이</strong>: 이용자가 뽑은 카드를 바탕으로 회사가 미리 작성한 글을 조합하고 도사 총평을 더해 제공하는 유료 디지털 콘텐츠를 말합니다.</p>
 <h3>제3조 (약관의 효력과 변경)</h3><p>이 약관은 서비스 화면에 게시함으로써 효력이 발생합니다. 회사는 관련 법령을 위반하지 않는 범위에서 약관을 변경할 수 있으며, 변경 시 적용일과 변경 사유를 적용일 7일 전부터 서비스 화면에 공지합니다. 이용자에게 불리한 변경은 30일 전에 공지합니다.</p>
 <h3>제4조 (서비스의 제공)</h3><p>회사는 만세력과 일주 풀이, 오늘의 운세, 타로, 궁합, 신통 도사 상담을 제공합니다. 서비스는 연중무휴 24시간 제공함을 원칙으로 하되, 시스템 점검, 설비 장애, 통신 두절, 천재지변 등 불가피한 사유가 있으면 일시 중단될 수 있습니다.</p>
-<h3>제5조 (무료 이용과 부적)</h3><p>만세력과 일주 풀이, 오늘의 운세, 궁합, 타로 카드 뽑기와 한 줄 풀이, 오늘의 타로와 예/아니오 상세 풀이는 무료입니다. 신통 도사 상담은 한 사람(기기)당 2회까지 무료이며, 무료 범위는 회사 정책에 따라 바뀔 수 있습니다.</p><p>무료 횟수를 모두 쓴 뒤의 도사 질문 1회, 그리고 타로 상세 풀이 1회를 여는 데 부적 1장을 씁니다. 답변이나 풀이를 받지 못한 경우에는 부적이 쓰이지 않습니다. 한 번 연 타로 상세 풀이는 연 기기에서 다시 볼 때 부적을 쓰지 않습니다.</p><p>부적은 구매일로부터 1년 동안, 7일 자유 이용권으로 받은 부적은 구매 후 7일 동안 유효하며, 유효기간이 지난 부적은 소멸합니다. 유효기간이 먼저 끝나는 부적부터 쓰입니다.</p><p>부적은 구매한 기기의 브라우저에 연결됩니다. 브라우저 기록을 지우거나 기기를 바꿔 부적이 보이지 않으면 문의처로 요청해 주세요. 결제 내역을 확인한 뒤 다시 연결해 드립니다.</p>
+<h3>제5조 (무료 이용과 부적)</h3><p>만세력과 일주 풀이, 오늘의 운세, 궁합, 타로 카드 뽑기와 한 줄 풀이, 오늘의 타로와 예/아니오 상세 풀이는 무료입니다. 신통 도사 상담은 한 사람(기기)당 2회까지 무료이며, 무료 범위는 회사 정책에 따라 바뀔 수 있습니다.</p><p>자미두수 명반과 태국 점성술의 기본 풀이는 무료입니다. 무료 횟수를 모두 쓴 뒤의 도사 질문 1회, 타로 상세 풀이 1회, 자미두수 또는 태국 점성술의 도사 풀이 1회를 여는 데 각각 부적 1장을 씁니다. 답변이나 풀이를 받지 못한 경우에는 부적이 쓰이지 않습니다. 한 번 연 타로 상세 풀이는 연 기기에서 다시 볼 때 부적을 쓰지 않습니다.</p><p>부적은 구매일로부터 1년 동안, 7일 자유 이용권으로 받은 부적은 구매 후 7일 동안 유효하며, 유효기간이 지난 부적은 소멸합니다. 유효기간이 먼저 끝나는 부적부터 쓰입니다.</p><p>부적은 구매한 기기의 브라우저에 연결됩니다. 브라우저 기록을 지우거나 기기를 바꿔 부적이 보이지 않으면 문의처로 요청해 주세요. 결제 내역을 확인한 뒤 다시 연결해 드립니다.</p>
 <h3>제6조 (결제와 환불)</h3><p>부적의 결제는 페이앱(PayApp)을 통한 신용카드, 계좌이체, 휴대폰 결제 등으로 이루어집니다.</p>${REFUND_HTML}
 <h3>제7조 (이용자의 의무)</h3><p>이용자는 서비스를 자동화된 수단으로 과도하게 호출하거나 시스템에 부하를 주는 행위, 서비스의 콘텐츠를 무단으로 복제·배포하거나 상업적으로 이용하는 행위, 타인의 명예를 훼손하거나 불법적인 목적으로 서비스를 이용하는 행위, 회사의 사전 동의 없이 서비스를 영리 목적으로 재판매하는 행위를 해서는 안 됩니다.</p>
 <h3>제8조 (서비스 내용의 성격과 책임의 한계)</h3><p>서비스가 제공하는 모든 해석과 조언은 전통 이론에 기반한 참고 정보이며, 미래를 확정적으로 예측하거나 보증하지 않습니다. 서비스는 의료·법률·세무·투자 등 전문 자격을 요하는 조언을 제공하지 않으며, 이를 대체할 수 없습니다.</p><p>이용자가 서비스의 해석을 근거로 내린 결정과 그 결과에 대한 책임은 이용자 본인에게 있습니다. 회사는 천재지변, 불가항력, 이용자의 귀책 사유로 발생한 손해에 대해 책임을 지지 않습니다.</p>
@@ -552,6 +633,7 @@ route(/^\/privacy$/, async () => {
 <p>애드블스(이하 "회사")는 인생핀다 사주 서비스(https://insang.pinda.kr)를 운영하며, 이용자의 개인정보를 소중히 다루고 관련 법령을 지킵니다. 서비스는 회원가입과 로그인 없이 이용합니다.</p>
 <h3>1. 처리하는 정보와 목적</h3>
 <p><strong>생년월일, 태어난 시간, 성별</strong><br>만세력과 일주 풀이, 오늘의 운세, 궁합 계산에 씁니다. 계산은 이용자의 기기에서 이루어지고, 입력값은 이용자 기기의 브라우저에만 저장되며 회사 서버로 전송하지 않습니다.</p>
+<p><strong>자미두수 명반(별의 배치)과 태국 점성술의 태어난 요일 별, 함께 보고 싶은 이야기</strong><br>도사 풀이를 열 때 답변을 만들기 위해 서버를 거쳐 AI 서비스로 전송합니다. 생년월일은 전송하지 않으며, 풀이는 회사 서버에 저장하지 않고 이용자 기기에만 기록됩니다.</p>
 <p><strong>신통 도사 상담 질문과 사주 여덟 글자(간지), 성별</strong><br>답변을 만들기 위해 서버를 거쳐 AI 서비스로 전송합니다. 이름과 생년월일은 전송하지 않으며, 질문과 답변은 회사 서버에 저장하지 않고 이용자 기기에만 기록됩니다.</p>
 <p><strong>부적으로 연 타로 상세 풀이(뽑은 카드, 적은 질문, 도사 총평)</strong><br>다시 볼 수 있도록 서버에 저장합니다. 도사 총평을 만들기 위해 뽑은 카드와 질문이 AI 서비스로 전송됩니다.</p>
 <p><strong>결제 내역(상품, 금액, 일시, 결제사 거래번호)과 이용권 지갑 식별값</strong><br>결제 처리, 부적 적립과 사용, 환불·문의 응대에 씁니다. 결제할 때 결제사에 입력한 휴대폰 번호나 카드 정보는 회사가 저장하지 않습니다.</p>
@@ -569,6 +651,103 @@ route(/^\/privacy$/, async () => {
 <h3>9. 변경</h3><p>이 방침이 바뀌면 시행 전에 서비스 화면을 통해 알립니다.</p>`);
 }, 'me');
 
+/* ---------- 자미두수 · 태국 점성술 ---------- */
+const ziweiLib = async () => { await loadJs('/js/ziwei.js'); return globalThis.InsangZiwei; };
+const ZW_STAR = {
+  자미: '가운데에 서는 임금의 별이에요. 품위와 책임감이 있고 스스로 중심을 잡으려 해요.', 천기: '머리가 빠르고 계획을 잘 세우는 별이에요. 생각이 많고 변화에 민감해요.',
+  태양: '밝게 드러나고 베푸는 별이에요. 바깥 활동과 명예를 중요하게 여겨요.', 무곡: '재물과 결단의 별이에요. 실행이 빠르고 맺고 끊음이 분명해요.',
+  천동: '복과 여유의 별이에요. 온화하고 즐거움을 아는 대신 느긋해지기 쉬워요.', 염정: '열정과 원칙이 함께 있는 별이에요. 매력과 승부욕이 강해요.',
+  천부: '곳간을 지키는 별이에요. 안정과 관리에 능하고 신중해요.', 태음: '섬세하고 차분한 달의 별이에요. 감성이 깊고 차곡차곡 모으는 힘이 있어요.',
+  탐랑: '다재다능하고 사람을 끄는 별이에요. 하고 싶은 것이 많고 사교적이에요.', 거문: '말과 분석의 별이에요. 깊이 파고드는 대신 말로 인한 오해를 조심해야 해요.',
+  천상: '돕고 균형을 잡는 별이에요. 믿음직하고 중재를 잘해요.', 천량: '어른스럽게 보살피는 별이에요. 원칙을 지키고 남을 챙겨요.',
+  칠살: '혼자 길을 뚫는 장수의 별이에요. 독립심과 결단력이 강하고 굴곡을 겪으며 커요.', 파군: '낡은 것을 허물고 새로 여는 별이에요. 변화를 두려워하지 않아요.',
+};
+// 생일 입력 + 함께 보고 싶은 이야기. needTime: 시간이 꼭 필요한 풀이
+function fortuneForm({ title, lead, needTime, needGender, cta }) {
+  const me = store.get().me || {};
+  return `<h1>${title}</h1><p class="lead">${lead}</p>
+  <div class="card">${birthForm('f', me)}
+    <label class="f">함께 보고 싶은 이야기 <span class="muted" style="font-weight:400">(선택)</span></label>
+    <textarea id="fstory" maxlength="300" placeholder="예) 내년에 이직을 생각하고 있어요. 지금 흐름이 어떤지 궁금해요."></textarea>
+    <button class="btn" id="fgo" style="margin-top:20px">${cta}</button></div>
+  <p class="note">${needTime ? '태어난 시간이 꼭 필요한 풀이예요. ' : ''}${needGender ? '성별도 골라 주세요. ' : ''}음력 생일은 양력으로 바꿔서 넣어 주세요. 생일은 이 기기에서만 계산하고 서버로 보내지 않아요.</p>`;
+}
+// 도사 풀이 칸: 부적 1장(테스터는 없이). 받은 풀이는 이 기기의 내 결과에 남는다.
+async function fortuneAi(kind, payload, story, title, backHash) {
+  const box = $('#fai'); if (!box) return;
+  let w = null; try { w = await (await fetch('/api/wallet')).json(); } catch {}
+  const has = w?.tickets || 0, tester = !!w?.tester;
+  box.innerHTML = `<div class="lock"><ul><li>타고난 결</li><li>일과 재물, 관계</li>${story ? '<li>함께 보고 싶은 이야기 풀이</li>' : ''}<li>이번 주에 해 볼 일</li></ul>
+    ${story ? `<p class="note" style="text-align:left">함께 보고 싶은 이야기: ${esc(story)}</p>` : ''}
+    <p class="muted">${tester ? '테스터 인증됨: 부적 없이 열 수 있어요.' : has > 0 ? `내 부적 ${has}장 · 도사 풀이에 1장을 써요.` : '도사 풀이는 부적 1장으로 열 수 있어요.'}</p>
+    <button class="btn gold" id="fopen">${tester ? '도사 풀이 열기' : has > 0 ? '부적 1장으로 도사 풀이 열기' : '부적 구매하고 도사 풀이 열기'}</button></div>`;
+  $('#fopen').onclick = async () => {
+    if (!tester && has <= 0) { sessionStorage.setItem('insang.back', backHash); location.hash = '#/shop'; return; }
+    box.innerHTML = '<div class="card" style="text-align:center"><p class="dots3" style="justify-content:center"><i></i><i></i><i></i></p><p class="muted" style="margin:6px 0 0">도사가 살펴보고 있어요. 조금만 기다려 주세요…</p></div>';
+    let res = null, r = null; try { res = await fetch('/api/fortune/open', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind, ...payload, story }) }); r = await res.json(); } catch {}
+    if (r?.paragraphs) { box.innerHTML = `<div class="card reading">${paras(r.paragraphs)}</div>`; store.set({ fort: [{ t: Date.now(), kind, title, story, a: r.paragraphs }, ...(store.get().fort || [])].slice(0, 20) }); loadWallet(); return; }
+    if (r?.care) { box.innerHTML = `<div class="card"><p style="margin:0">${esc(r.message)}</p></div>`; return; }
+    if (res?.status === 402) { toast('부적이 필요해요'); sessionStorage.setItem('insang.back', backHash); location.hash = '#/shop'; return; }
+    toast(r?.error && r.error.length > 8 ? r.error : '풀이를 받지 못했어요. 부적은 쓰이지 않았어요.'); fortuneAi(kind, payload, story, title, backHash);
+  };
+}
+
+route(/^\/ziwei$/, async () => {
+  view.innerHTML = fortuneForm({ title: '자미두수', lead: '태어난 순간의 별자리를 열두 궁에 펼쳐 타고난 결과 흐름을 읽는 동양의 별점이에요.', needTime: true, needGender: true, cta: '내 명반 보기' });
+  bindForm('f');
+  $('#fgo').onclick = async () => {
+    const f = readForm('f'); if (!f) return toast('생년월일을 넣어 주세요');
+    if (!Number.isInteger(f.h)) return toast('자미두수는 태어난 시간이 필요해요');
+    if (!f.gender) return toast('성별을 골라 주세요');
+    const story = $('#fstory').value.trim();
+    $('#fgo').disabled = true; $('#fgo').textContent = '명반을 세우는 중…';
+    let c = null; try { c = (await ziweiLib()).build(f, f.gender); } catch (e) { console.error(e); }
+    if (!c?.ok) { $('#fgo').disabled = false; $('#fgo').textContent = '내 명반 보기'; return toast('명반을 세우지 못했어요. 생일과 시간을 다시 확인해 주세요'); }
+    const ming = c.palaces.find(p => p.isMing);
+    const mingStars = ming.major.length ? ming.major.map(s => s.ko) : ming.borrowed;
+    view.innerHTML = `<a class="muted" href="#/ziwei">← 다시 입력</a><h1 style="margin:6px 0 4px">내 자미두수 명반</h1><p class="muted" style="margin:0 0 14px">${esc(c.lunar)} · ${esc(c.hour)} · ${esc(f.gender)}</p>
+    <div class="facts"><div><small>오행국</small><b>${esc(c.five)}</b></div><div><small>명주</small><b>${esc(c.mingZhu)}</b></div><div><small>신주</small><b>${esc(c.shenZhu)}</b></div><div><small>신궁</small><b>${esc(c.shenPalace)}궁</b></div></div>
+    <h2>명궁, 타고난 결</h2>
+    <div class="card reading"><p class="leadline">명궁(${esc(ming.ko)})${ming.major.length ? `의 주성은 <b>${ming.major.map(s => esc(s.ko) + (s.bright ? `(${s.bright})` : '')).join(', ')}</b>이에요.` : '에는 주성이 없어요.'}</p>
+      ${ming.major.length ? '' : `<p>이럴 때는 맞은편 천이궁의 별을 빌려 봐요. 빌려 보는 별은 <b>${ming.borrowed.map(esc).join(', ') || '없음'}</b>이에요.</p>`}
+      ${mingStars.filter(s => ZW_STAR[s]).map(s => `<p><b>${esc(s)}</b> · ${ZW_STAR[s]}</p>`).join('')}</div>
+    ${c.hua.length ? `<h2>사화, 타고난 네 가지 변화</h2><div class="facts four">${c.hua.map(h => `<div><small>화${h.k}</small><b>${esc(h.star)}</b><span>${esc(h.palace)}궁</span></div>`).join('')}</div><p class="note">화록은 복과 재물, 화권은 힘과 주도권, 화과는 이름과 평판, 화기는 마음이 걸리고 애쓰게 되는 자리로 읽어요.</p>` : ''}
+    ${c.dae ? `<h2>지금 대한</h2><div class="card reading"><p class="leadline"><b>${c.dae.from}~${c.dae.to}세</b>는 <b>${esc(c.dae.palace)}궁</b>(${esc(c.dae.ko)})의 10년이에요.</p><p>대한은 10년마다 무대가 되는 궁이 바뀌는 흐름이에요. 지금은 ${esc(c.dae.palace)}궁의 일이 삶의 가운데로 들어오는 때로 읽어요.</p></div>` : ''}
+    <h2>열두 궁</h2>
+    <div class="zgrid">${c.palaces.map(p => `<div class="zp ${p.isMing ? 'ming' : ''} ${p.now ? 'now' : ''}"><div class="zh"><b>${esc(p.label)}</b><span>${esc(p.ko)}</span></div><div class="zs">${p.major.map(s => `<em>${esc(s.ko)}${s.bright ? `<i>${s.bright}</i>` : ''}${s.hua ? `<u>${esc(s.hua)}</u>` : ''}</em>`).join('') || '<span class="muted">주성 없음</span>'}</div>${p.minor.length ? `<div class="zm">${p.minor.map(s => esc(s.ko)).join(' · ')}</div>` : ''}<div class="zt">${p.isMing ? '<i>명궁</i>' : ''}${p.isShen ? '<i>신궁</i>' : ''}${p.now ? '<i class="n">지금 대한</i>' : ''}</div></div>`).join('')}</div>
+    <h2>도사 풀이</h2><div id="fai"></div>
+    <p class="disc">자미두수는 전통 이론에 바탕을 둔 참고용 해석이에요. 의료·법률·투자 같은 중요한 결정은 꼭 전문가와 상의해 주세요.</p>`;
+    window.scrollTo(0, 0);
+    fortuneAi('ziwei', { lines: c.lines }, story, '자미두수', '#/ziwei');
+  };
+}, 'tarot');
+
+route(/^\/thai$/, async () => {
+  const S = await saju();
+  view.innerHTML = fortuneForm({ title: '태국 점성술', lead: '태어난 요일의 별에서 시작해 여덟 자리를 놓는 태국 전통 점성술 마하탁사예요. 나에게 힘이 되는 요일과 색, 피하면 좋은 것을 알려 줘요.', needTime: false, needGender: false, cta: '내 별 보기' });
+  bindForm('f');
+  $('#fgo').onclick = () => {
+    const f = readForm('f'); if (!f) return toast('생년월일을 넣어 주세요');
+    const story = $('#fstory').value.trim();
+    const ti = S.thaiIndex(f), c = S.thaiChart(ti.index);
+    const chip = p => `<span class="pchip" style="--c:${p.hex}">${p.ko} · ${p.day} · ${p.color}</span>`;
+    view.innerHTML = `<a class="muted" href="#/thai">← 다시 입력</a><h1 style="margin:6px 0 14px">내 태국 점성술</h1>
+    <div class="thero" style="--c:${c.me.hex}"><small>태어난 요일의 별</small><b>${c.me.ko}</b><span>${c.me.day} · 상징 색 ${c.me.color} · 숫자 ${c.me.num}</span></div>
+    ${ti.notes.map(n => `<p class="note">${n}</p>`).join('')}
+    <div class="card reading"><p class="leadline">${c.me.trait.split('. ')[0]}.</p><p>${c.me.trait.split('. ').slice(1).join('. ')}</p></div>
+    <h2>나에게 힘이 되는 것</h2>
+    <div class="card reading"><p><b>힘이 필요할 때</b><br>${chip(c.lucky[0])}</p><p><b>복과 재물을 부를 때</b><br>${chip(c.lucky[1])}</p><p><b>도움을 청할 때</b><br>${chip(c.helper)}</p></div>
+    <h2>피하면 좋은 것</h2>
+    <div class="card reading"><p>${chip(c.avoid)}</p><p>중요한 계약이나 큰 결정은 이 요일을 피하고, 중요한 날에는 이 색을 주인공으로 쓰지 않는 편이 좋다고 봐요.</p></div>
+    <h2>여덟 자리</h2>
+    <div class="rows">${c.seats.map(s => `<div class="row"><span class="ic" style="background:${s.planet.hex};color:#fff;font-size:15px;font-family:var(--serif)">${s.planet.ko}</span><span class="tx"><b>${s.ko} · ${s.mean}</b><small>${s.text}</small></span></div>`).join('')}</div>
+    <h2>도사 풀이</h2><div id="fai"></div>
+    <p class="disc">태국 전통 점성술에 바탕을 둔 참고용 해석이에요. 태국에서는 하루가 아침 6시에 시작한다고 보아, 그 전에 태어나면 전날 요일로 읽어요.</p>`;
+    window.scrollTo(0, 0);
+    fortuneAi('thai', { index: ti.index }, story, '태국 점성술', '#/thai');
+  };
+}, 'tarot');
+
 /* ---------- 상담 (신통 도사, Claude) ---------- */
 const ASK_TOPICS = [['love', '💗', '연애'], ['reunion', '🌙', '재회·속마음'], ['money', '🪙', '재물'], ['career', '💼', '직업·이직'], ['exam', '📖', '시험·합격'], ['life', '🔮', '인생 고민']];
 async function sajuCtx() {
@@ -577,7 +756,7 @@ async function sajuCtx() {
   const r = S.readSaju(me); const d = r.daeun?.list.find(e => t.y >= e.startYear && t.y < e.startYear + 10);
   return { today, pillars: r.pillars.map(p => p.hanja), elements: r.elements.map(e => e.n), daeun: d?.ganzhi || '', gender: me.gender || '' };
 }
-const askBubble = h => `<div class="chat"><div class="me-b">${esc(h.q)}</div><div class="do-b"><img src="/img/dosa.webp" alt="신통 도사"><div>${h.a.map(p => `<p>${esc(p)}</p>`).join('')}</div></div></div>`;
+const askBubble = h => `<div class="chat"><div class="me-b">${esc(h.q)}</div><div class="do-b"><img src="/img/dosa.webp" alt="신통 도사"><div>${paras(h.a)}</div></div></div>`;
 
 route(/^\/ask$/, async () => {
   let pick = 'love', left = null, limit = 2, ready = true, tester = false, tickets = 0;
@@ -641,7 +820,7 @@ function openMenu() {
   <a class="row" href="#/match"><span class="tx"><b>궁합</b><small>두 사람의 일주 케미</small></span><i>›</i></a></div>
   <div class="bd"><div class="bi">📅</div><div class="tx"><small>저장된 생년정보</small><b>${me?.date ? esc(me.date) + (me.time && !me.noTime ? ' ' + esc(me.time) : '') : '없음'}</b></div>${me?.date ? '<button id="shdel">🗑 삭제</button>' : ''}</div>
   <p class="sh-lb">둘러보기</p>
-  <div class="rows"><a class="row" href="#/today"><span class="tx"><b>오늘의 운세</b></span><i>›</i></a><a class="row" href="#/tarot"><span class="tx"><b>타로</b></span><i>›</i></a><a class="row" href="#/chars"><span class="tx"><b>일주 60캐릭터</b></span><i>›</i></a></div>
+  <div class="rows"><a class="row" href="#/today"><span class="tx"><b>오늘의 운세</b></span><i>›</i></a><a class="row" href="#/tarot"><span class="tx"><b>타로</b></span><i>›</i></a><a class="row" href="#/ziwei"><span class="tx"><b>자미두수</b></span><i>›</i></a><a class="row" href="#/thai"><span class="tx"><b>태국 점성술</b></span><i>›</i></a><a class="row" href="#/chars"><span class="tx"><b>일주 60캐릭터</b></span><i>›</i></a></div>
   <p class="sh-lb">도움말</p>
   <div class="rows"><a class="row" id="shtst" href="#"><span class="tx"><b>테스터 인증</b><small id="shtsts">등록된 휴대폰 번호로 인증해요</small></span><i>›</i></a><div class="row"><span class="tx"><b>개인정보는 이 기기에만 저장돼요</b><small>생일과 타로 기록은 서버로 보내지 않아요. 로그인 없이 쓸 수 있어요.</small></span></div></div></aside>`;
   sheet.className = 'open';

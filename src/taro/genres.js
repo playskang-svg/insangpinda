@@ -27,6 +27,9 @@ export const GENRES = [
   { id: 'money', label: '재물', content: 'money', spread: ['money-now', 'leak', 'chance'], teacher: '도윤', teacherId: 'doyun', planId: 't3' },
   { id: 'career', label: '직업·이직', content: 'career', spread: ['seat-now', 'if-leave', 'if-stay'], teacher: '서진', teacherId: 'seojin', planId: 't3' },
   { id: 'exam', label: '시험·합격', content: 'exam', spread: ['prep', 'variable', 'result'], teacher: '지아', teacherId: 'jia', planId: 't3' },
+  // 인생핀다 사주에서 더한 장르: 카드 문장은 general 을 쓴다
+  { id: 'relation', label: '인간관계', content: 'general', spread: ['me', 'partner', 'advice'], teacher: '소울', teacherId: 'soul', planId: 't3' },
+  { id: 'mind', label: '내 마음', content: 'general', spread: ['present', 'obstacle', 'advice'], teacher: '하린', teacherId: 'harin', planId: 't3' },
   { id: 'life', label: '종합(인생 고민)', content: 'life', spread: ['c-present', 'c-cross', 'c-goal', 'c-root', 'c-past', 'c-near', 'c-self', 'c-env', 'c-hope', 'c-outcome'], teacher: '선월', teacherId: 'seonwol', planId: 'celtic' },
 ];
 
