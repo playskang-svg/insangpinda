@@ -345,7 +345,7 @@ route(/^\/me$/, async () => {
   view.innerHTML = `<h1>내 결과</h1><p class="muted">이 기기에만 저장돼요. 브라우저 기록을 지우면 사라져요.</p>
   <h2>내 사주</h2>${s.me?.res ? `<a class="card" href="#/saju" style="display:block"><b style="font-family:var(--serif)">${esc(s.me.date)} 생${s.me.noTime || !s.me.time ? '' : ' ' + esc(s.me.time)}</b><p class="muted" style="margin:4px 0 0">눌러서 일주 풀이 다시 보기</p></a><button class="btn ghost" id="delme">내 생일 정보 지우기</button>` : '<div class="empty">아직 저장된 사주가 없어요.<br><a class="btn" href="#/saju" style="margin-top:14px">내 사주 보기</a></div>'}
   <h2>타로 기록</h2>${(s.tarot || []).length ? `<div class="list">${s.tarot.map(h => { const g = T.genreById(h.g); return `<a class="item" href="#/reading/${h.t}"><span><b>${g?.label || h.g}</b><br><span class="muted">${h.picks.map(p => T.cardById(p.id)?.ko).slice(0, 3).join(', ')}${h.picks.length > 3 ? ' 외' : ''}</span></span><span class="muted">${when(h.t)}</span></a>`; }).join('')}</div>` : '<div class="empty">아직 뽑은 카드가 없어요.<br><a class="btn gold" href="#/tarot/today" style="margin-top:14px">오늘의 타로</a></div>'}`;
-  if ((s.asks || []).length) view.insertAdjacentHTML('beforeend', '<h2>상담 기록</h2>' + s.asks.map(h => `<details class="acc"><summary>${esc(h.q.slice(0, 26))}${h.q.length > 26 ? '…' : ''}</summary><div class="in">${h.a.map(p => `<p>${esc(p)}</p>`).join('')}<p class="muted">${when(h.t)} · 신통 도사(AI)</p></div></details>`).join(''));
+  if ((s.asks || []).length) view.insertAdjacentHTML('beforeend', '<h2>상담 기록</h2>' + s.asks.map(h => `<details class="acc"><summary>${esc(h.q.slice(0, 26))}${h.q.length > 26 ? '…' : ''}</summary><div class="in">${h.a.map(p => `<p>${esc(p)}</p>`).join('')}<p class="muted">${when(h.t)} · 신통 도사</p></div></details>`).join(''));
   const d = $('#delme'); if (d) d.onclick = () => { if (confirm('저장된 생일 정보를 지울까요?')) { store.set({ me: null }); go(); } };
 }, 'me');
 
@@ -405,7 +405,7 @@ route(/^\/ask$/, async () => {
     <button class="btn ghost" id="atar" style="margin-top:10px">타로로 뽑아 보기</button>
   </div>
   ${me?.res ? '' : '<p class="note">생일을 등록해 두면 도사가 내 일주에 맞춰 답해요. <a href="#/saju" style="text-decoration:underline">내 사주 등록하기</a></p>'}
-  <p class="disc">도사의 답은 AI(Claude)가 쓴 참고용 글이에요. 적어 주신 고민과 사주 여덟 글자(간지)만 답변을 만들기 위해 전송되고, 이름과 생년월일은 보내지 않아요. 하루에 한 사람당 ${limit}번까지 물어볼 수 있어요. 의료·법률·투자 판단은 꼭 전문가와 상의해 주세요.</p>`;
+  <p class="disc">적어 주신 고민과 사주 여덟 글자(간지)만 답변을 만들기 위해 전송되고, 이름과 생년월일은 보내지 않아요. 하루에 한 사람당 ${limit}번까지 물어볼 수 있어요. 의료·법률·투자 판단은 꼭 전문가와 상의해 주세요.</p>`;
   const btn = $('#ago'), cnt = $('#cnt');
   const paint = () => {
     if (!ready) { cnt.textContent = '지금은 도사 상담을 준비 중이에요. 타로로 먼저 뽑아 보세요.'; btn.disabled = true; return; }
