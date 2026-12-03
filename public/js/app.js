@@ -284,6 +284,26 @@ route(/^\/me$/, async () => {
   const d = $('#delme'); if (d) d.onclick = () => { if (confirm('저장된 생일 정보를 지울까요?')) { store.set({ me: null }); go(); } };
 }, 'me');
 
+/* ---------- 마이페이지 메뉴 ---------- */
+const sheet = document.createElement('div'); sheet.id = 'sheet'; document.body.append(sheet);
+function openMenu() {
+  const me = store.get().me; const n = (store.get().tarot || []).length;
+  sheet.innerHTML = `<div class="sh-bg"></div><aside class="sh"><div class="sh-top"><b>마이페이지</b><button id="shx" aria-label="닫기">✕</button></div>
+  <p class="sh-lb">내 정보</p>
+  <div class="rows"><a class="row" href="#/me"><span class="tx"><b>내 결과</b><small>사주와 타로 기록 ${n ? n + '건' : ''}</small></span><i>›</i></a>
+  <a class="row" href="#/saju"><span class="tx"><b>내 명식·대운표</b><small>일주 캐릭터와 만세력 보기</small></span><i>›</i></a>
+  <a class="row" href="#/match"><span class="tx"><b>궁합</b><small>두 사람의 일주 케미</small></span><i>›</i></a></div>
+  <div class="bd"><div class="bi">📅</div><div class="tx"><small>저장된 생년정보</small><b>${me?.date ? esc(me.date) + (me.time && !me.noTime ? ' ' + esc(me.time) : '') : '없음'}</b></div>${me?.date ? '<button id="shdel">🗑 삭제</button>' : ''}</div>
+  <p class="sh-lb">둘러보기</p>
+  <div class="rows"><a class="row" href="#/today"><span class="tx"><b>오늘의 운세</b></span><i>›</i></a><a class="row" href="#/tarot"><span class="tx"><b>타로</b></span><i>›</i></a><a class="row" href="#/chars"><span class="tx"><b>일주 60캐릭터</b></span><i>›</i></a></div>
+  <p class="sh-lb">도움말</p>
+  <div class="rows"><div class="row"><span class="tx"><b>개인정보는 이 기기에만 저장돼요</b><small>생일과 타로 기록은 서버로 보내지 않아요. 로그인 없이 쓸 수 있어요.</small></span></div></div></aside>`;
+  sheet.className = 'open';
+  const close = () => { sheet.className = ''; };
+  sheet.querySelector('.sh-bg').onclick = close; $('#shx').onclick = close; sheet.querySelectorAll('a.row').forEach(a => a.addEventListener('click', close));
+  const d = $('#shdel'); if (d) d.onclick = () => { if (confirm('저장된 생일 정보를 지울까요?')) { store.set({ me: null }); close(); go(); } };
+}
+document.querySelector('.top-btn').addEventListener('click', e => { e.preventDefault(); openMenu(); });
 go();
 })();
 
