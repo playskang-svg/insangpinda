@@ -209,6 +209,11 @@ export default {
     if (url.pathname.startsWith('/api/')) return json({ error: 'not_found' }, 404);
     // 결제창이 돌아오는 주소: 앱 화면(#/pay/done)으로 넘긴다. PayApp 이 POST 로 와도 되게 303
     if (url.pathname === '/pay/done') return new Response(null, { status: 303, headers: { location: `/#/pay/done?id=${encodeURIComponent(url.searchParams.get('id') || '')}&k=${encodeURIComponent(url.searchParams.get('k') || '')}` } });
-    return env.ASSETS.fetch(req);
+    // 첫 화면: https 로만 쓰도록 브라우저에 알린다(HSTS)
+    const res = await env.ASSETS.fetch(req);
+    if (local || !(res.headers.get('content-type') || '').includes('text/html')) return res;
+    const out = new Response(res.body, res);
+    out.headers.set('strict-transport-security', 'max-age=31536000');
+    return out;
   },
 };
