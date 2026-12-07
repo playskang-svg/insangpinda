@@ -1,0 +1,27 @@
+# 인생핀다 (insang.pinda.kr)
+
+> 사주 만세력, 일주 캐릭터, 오늘의 운세, 띠별 운세, 2027 토정비결, 궁합, 타로를 무료로 보는 한국어 운세 서비스. 풀이는 참고용 콘텐츠이며 결과를 보장하지 않습니다.
+
+## 핵심 사실
+- 2027년은 정미년(丁未年). 사주상 띠가 바뀌는 기준은 입춘(2027-02-04)이며, 설날(2027-02-07) 기준과 다를 수 있음
+- 무료: 만세력·대운표, 오행 분포, 오늘의 운세, 띠별 오늘의 운세, 2027 토정비결 괘, 궁합, 60일주 캐릭터, 타로 카드 사전
+
+## 도구
+- [무료 사주 만세력·대운표](https://insang.pinda.kr/saju): 네 기둥, 오행 분포, 10년 대운표, 일주 캐릭터
+- [오행 보완](https://insang.pinda.kr/ohaeng): 넘치는 기운과 모자란 기운, 생활 속 채우는 법
+- [오늘의 운세](https://insang.pinda.kr/today): 오늘의 일진과 내 일간의 관계
+- [띠별 오늘의 운세](https://insang.pinda.kr/ddi): 열두 띠의 오늘 재물·애정·일
+- [2027 토정비결](https://insang.pinda.kr/tojeong): 생년월일로 뽑는 괘와 열두 달 흐름
+- [사주 궁합](https://insang.pinda.kr/match): 일주 합·충, 오행 어울림
+- [무료 타로](https://insang.pinda.kr/tarot): 연애·재회·재물·직업 고민 타로
+
+## 사전
+- [60갑자 일주 캐릭터](https://insang.pinda.kr/chars): 갑자일주부터 계해일주까지, 개별 페이지 /ilju/<id>
+- [일간 10가지](https://insang.pinda.kr/stems)
+- [타로 카드 뜻 78장](https://insang.pinda.kr/cards): 개별 페이지 /card/<id>
+
+## 핀다 운세 패밀리
+- [팔자핀다](https://palja.pinda.kr/): 사주 × MBTI 사용설명서, 2027 띠별 운세 가이드
+- [사주핀다AI](https://saju.pinda.kr/): AI 선생님 심층 사주 풀이
+- [타로핀다](https://taro.pinda.kr/): 타로 선생님과 카드 사전
+- [운세핀다](https://fortune.pinda.kr/): 핀다 운세 사이트 안내 허브
