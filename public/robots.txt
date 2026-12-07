@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /pay/
+
+User-agent: Yeti
+Allow: /
+
+Sitemap: https://insang.pinda.kr/sitemap.xml

@@ -12,6 +12,7 @@ import { handleTojeong } from './tojeong-api.js';
 import { handleAuth, saveUser } from './auth.js';
 import { currentUser } from './session.js';
 import { walletStore, walletFromCookie } from './wallet.js';
+import { pageFor, inject } from './seo.js';
 
 export const ASK_LIMIT = 2;          // 한 사람당 무료(서비스) 질문 수. 날이 바뀌어도 다시 채워지지 않는다
 const IP_LIMIT = 20;                 // 같은 IP 하루 상한(공용 와이파이 고려)
@@ -211,6 +212,16 @@ export default {
     if (url.pathname.startsWith('/api/')) return json({ error: 'not_found' }, 404);
     // 결제창이 돌아오는 주소: 앱 화면(#/pay/done)으로 넘긴다. PayApp 이 POST 로 와도 되게 303
     if (url.pathname === '/pay/done') return new Response(null, { status: 303, headers: { location: `/#/pay/done?id=${encodeURIComponent(url.searchParams.get('id') || '')}&k=${encodeURIComponent(url.searchParams.get('k') || '')}` } });
+    // 검색엔진용 실제 주소(/saju, /ilju/gapja, /card/m00-fool …): index.html 에 제목·설명·소개 글을 끼워 돌려준다
+    if (req.method === 'GET' || req.method === 'HEAD') {
+      if (url.pathname.length > 1 && url.pathname.endsWith('/') && pageFor(url.pathname)) { url.pathname = url.pathname.replace(/\/+$/, ''); return new Response(null, { status: 301, headers: { location: url.toString() } }); }
+      const page = pageFor(url.pathname === '/index.html' ? '/' : url.pathname);
+      if (page) {
+        const base = await env.ASSETS.fetch(new Request(new URL('/', url), req));
+        const html = inject(await base.text(), page);
+        return new Response(req.method === 'HEAD' ? null : html, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300', ...(local ? {} : { 'strict-transport-security': 'max-age=31536000' }) } });
+      }
+    }
     // 첫 화면: https 로만 쓰도록 브라우저에 알린다(HSTS)
     const res = await env.ASSETS.fetch(req);
     if (local || !(res.headers.get('content-type') || '').includes('text/html')) return res;

@@ -20,3 +20,18 @@ for (const [id, c] of Object.entries(lib.cards)) {
 }
 fs.writeFileSync('public/data/cards.json', JSON.stringify(slim));
 console.log('done');
+
+// 검색엔진용 요약 데이터(일주 60·카드 78) → src/seo.gen.js, 그리고 public/sitemap.xml
+const { characters } = await import('./src/ilju/data.js');
+const seoGen = {
+  chars: characters.filter(c => !c.provisional).map(c => ({ id: c.id, ganji: c.ganji, ko: c.ko, name: c.name, nickname: c.nickname, oneLiner: c.oneLiner, strengths: c.strengths, cautions: c.cautions, element: c.element, animal: c.animal })),
+  cards: (await import('./src/taro/cards.js')).CARDS.map(c => {
+    const d = lib.cards[c.id] || {};
+    const side = s => s && s.general ? { keywords: s.keywords, line: s.general.line, detail: s.general.detail || [], advice: s.general.advice || '' } : null;
+    return { id: c.id, ko: c.ko, en: c.en, up: side(d.upright), rev: side(d.reversed) };
+  }),
+};
+fs.writeFileSync('src/seo.gen.js', '// build.mjs 가 만든 파일. 직접 고치지 말 것\nexport default ' + JSON.stringify(seoGen) + ';\n');
+const { sitemapXml } = await import('./src/seo.js?' + Date.now());
+fs.writeFileSync('public/sitemap.xml', sitemapXml(new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)));
+console.log('seo:', seoGen.chars.length, 'chars,', seoGen.cards.length, 'cards');

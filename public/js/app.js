@@ -30,7 +30,9 @@ const sentences = t => String(t).replace(/([.?!…])\s+/g, '$1\n').split('\n').m
 const paras = (list, per = 2) => list.map(p => { const s = sentences(p), out = []; for (let i = 0; i < s.length; i += per) out.push('<p>' + s.slice(i, i + per).map(esc).join('<br>') + '</p>'); return '<div class="pg">' + out.join('') + '</div>'; }).join('');
 const acc = t => { const parts = String(t).split(/^## /m); const intro = parts.shift(); return '<div class="card prose" style="padding-bottom:6px">' + md(intro.replace(/\n+$/, '')) + '</div>' + parts.map((p, i) => { const [h, ...r] = p.split('\n'); return '<details class="acc"' + (i === 0 ? ' open' : '') + '><summary>' + esc(h) + '</summary><div class="in prose">' + md(r.join('\n')) + '</div></details>'; }).join(''); };
 const grad = p => `linear-gradient(135deg,${p?.main || '#2d3a6b'},${p?.accent || '#51407e'})`;
-const DISC = '<p class="disc">사주와 타로는 지금의 흐름을 돌아보는 참고용 해석이에요. 의료·법률·투자 같은 중요한 결정은 꼭 전문가와 상의해 주세요. 입력한 생일은 서버로 보내지 않고 이 기기에만 저장돼요.</p>';
+const FAM = `<nav class="fam" aria-label="운세핀다 패밀리"><b>운세핀다 패밀리</b><ul><li><a href="https://palja.pinda.kr/" data-family="palja">팔자핀다</a> <small>사주×MBTI 무료 풀이·2027 신년운세</small></li><li><a href="https://saju.pinda.kr/" data-family="saju">사주핀다AI</a> <small>AI 사주 선생님 1:1 상담·심화 풀이</small></li><li><a href="https://taro.pinda.kr/" data-family="taro">타로핀다</a> <small>고민을 떠올리며 고르는 타로</small></li><li><a href="https://fortune.pinda.kr/" data-family="fortune">운세핀다</a> <small>어디서 볼지 고르는 운세 모음</small></li></ul></nav>`;
+const xlink = (href, fam, place, title, sub) => `<a class="xlink" href="${href}" data-family="${fam}" data-place="${place}"><span><b>${title}</b>${sub}</span><i>›</i></a>`;
+const DISC = '<p class="disc">사주와 타로는 지금의 흐름을 돌아보는 참고용 해석이에요. 의료·법률·투자 같은 중요한 결정은 꼭 전문가와 상의해 주세요. 입력한 생일은 서버로 보내지 않고 이 기기에만 저장돼요.</p>' + FAM;
 
 /* ---------- 오늘의 운세 글 (내 일간 기준 십성) ---------- */
 const SIP = {
@@ -54,12 +56,15 @@ const EL_TIP = {
 const routes = [];
 const route = (re, fn, tab) => routes.push({ re, fn, tab });
 function go() {
-  const h = location.hash.replace(/^#/, '') || '/';
+  // 해시(#/saju)가 없으면 실제 주소(/saju, /ilju/gapja)를 첫 화면으로 쓴다(검색엔진용 주소)
+  const h = location.hash.replace(/^#/, '') || location.pathname.replace(/(.)\/+$/, '$1') || '/';
   for (const r of routes) { const m = h.match(r.re); if (m) { document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === r.tab)); window.scrollTo(0, 0); view.innerHTML = '<p class="muted" style="text-align:center;padding:40px 0">불러오는 중…</p>'; r.fn(m).catch(e => { console.error(e); view.innerHTML = '<div class="empty">화면을 불러오지 못했어요.<br>잠시 뒤 다시 열어 주세요.</div>'; }); return; }
   }
   location.hash = '#/';
 }
 window.addEventListener('hashchange', go);
+// 패밀리 사이트로 나가는 클릭 기록(GA4)
+document.addEventListener('click', e => { const l = e.target.closest && e.target.closest('a[data-family]'); if (l && window.gtag) gtag('event', 'family_click', { to: l.dataset.family, from: 'insang', placement: l.dataset.place || (l.closest('.fam,.seo-fam') ? 'footer' : 'body') }); });
 
 /* ---------- 질문 보기: 눌러서 고르면 입력 칸에 들어간다. 직접 고쳐 써도 된다 ---------- */
 const sampleHtml = (list, id) => `<div class="samples" id="${id}">${list.map((q, i) => `<button type="button" class="sample" data-i="${i}">${esc(q)}</button>`).join('')}</div>`;
@@ -204,7 +209,7 @@ const GUIDE = [
   ['타로 78장 카드 뜻 사전', '#/cards'], ['예/아니오 타로 한 장 뽑기', '#/tarot/yesno'], ['켈틱 크로스 10장으로 길게 보기', '#/tarot/life'],
   ['고민 적고 도사에게 묻기', '#/ask'], ['2027 토정비결 괘 뽑기', '#/tojeong'], ['띠별 오늘의 운세 보기', '#/ddi'], ['사주로 보는 직업과 적성', '#/saju/job'], ['모자란 오행 채우는 법', '#/ohaeng'], ['자미두수 명반 세워 보기', '#/ziwei'], ['태국 점성술로 내 요일의 별 보기', '#/thai'],
 ];
-const FOOT = `<footer class="foot"><b>인생핀다 사주</b><p>사주와 타로는 지금의 흐름을 돌아보는 참고용 해석이에요. 의료·법률·투자 같은 중요한 결정은 꼭 전문가와 상의해 주세요.</p><p>입력한 생일과 타로 기록은 서버로 보내지 않고 이 기기에만 저장돼요.</p><nav><a href="#/saju">내 사주</a><a href="#/today">오늘의 운세</a><a href="#/tarot">타로</a><a href="#/match">궁합</a><a href="#/shop">이용권</a></nav><nav><a href="#/terms">이용약관</a><a href="#/privacy">개인정보처리방침</a><a href="#/refund">환불 안내</a></nav><p>상호 애드블스 · 대표 박서희 · 사업자등록번호 479-93-02093<br>문의 카카오톡 newtr · playskang@gmail.com</p><p>© 2026 인생핀다 사주</p></footer>`;
+const FOOT = `<footer class="foot"><b>인생핀다 사주</b><p>사주와 타로는 지금의 흐름을 돌아보는 참고용 해석이에요. 의료·법률·투자 같은 중요한 결정은 꼭 전문가와 상의해 주세요.</p><p>입력한 생일과 타로 기록은 서버로 보내지 않고 이 기기에만 저장돼요.</p><nav><a href="#/saju">내 사주</a><a href="#/today">오늘의 운세</a><a href="#/tarot">타로</a><a href="#/match">궁합</a><a href="#/shop">이용권</a></nav><nav><a href="#/terms">이용약관</a><a href="#/privacy">개인정보처리방침</a><a href="#/refund">환불 안내</a></nav><p>상호 애드블스 · 대표 박서희 · 사업자등록번호 479-93-02093<br>문의 카카오톡 newtr · playskang@gmail.com</p><p>© 2026 인생핀다 사주</p></footer>${FAM}`;
 
 route(/^\/$/, async () => {
   const me = store.get().me; const S = await saju(); const t = kst(); const info = S.todayInfo(t.y, t.mo, t.d);
@@ -338,6 +343,8 @@ async function showSaju(me, mine) {
   <h2 id="s-detail">상세 풀이</h2>
   ${acc(page)}
   <h2>내 사주로 도사에게 물어보기</h2><p class="smlabel" style="margin-top:0">눌러서 고르면 질문이 채워져요. 무료 질문은 2번이에요.</p><div class="samples" id="sask">${SAJU_ASK.map(([t, q], i) => `<button type="button" class="sample" data-i="${i}">${esc(q)}</button>`).join('')}</div>
+  ${xlink('https://saju.pinda.kr/t', 'saju', 'saju_result', 'AI 사주 선생님에게 1:1로 더 깊게 묻기', '사주핀다AI · 연애·재물·직업 선생님을 골라 심화 풀이')}
+  ${xlink(`https://palja.pinda.kr/ilju/${c.id}/`, 'palja', 'saju_result', `내 ${c.ko}일주를 MBTI와 함께 읽기`, '팔자핀다 · 사주×MBTI 무료 사용설명서')}
   <div class="grid2" style="margin-top:18px"><a class="btn gold" href="#/today">오늘의 운세</a><a class="btn ghost" href="#/match">궁합 보기</a></div>
   ${mine ? '<button class="btn ghost" id="redo" style="margin-top:12px">다른 생일로 다시 보기</button>' : ''}
   ${DISC}`;
@@ -366,7 +373,7 @@ route(/^\/today$/, async () => {
 /* ---------- 일주 60 ---------- */
 route(/^\/chars$/, async () => {
   const S = await saju(); const all = S.allChars();
-  view.innerHTML = `<h1>일주 60캐릭터</h1><p class="muted">눌러서 이야기를 읽어 보세요.</p><div class="cgal" style="margin-top:14px">${all.map(c => `<a class="cg" href="#/char/${c.index}" style="background:${grad(c.palette)}"><img src="/img/t/${c.id}.webp" alt="" loading="lazy"><div><b>${c.ko}</b><span>${c.ganji}</span></div></a>`).join('')}</div>`;
+  view.innerHTML = `<h1>일주 60캐릭터</h1><p class="muted">눌러서 이야기를 읽어 보세요.</p><div class="cgal" style="margin-top:14px">${all.map(c => `<a class="cg" href="/ilju/${c.id}" style="background:${grad(c.palette)}"><img src="/img/t/${c.id}.webp" alt="" loading="lazy"><div><b>${c.ko}</b><span>${c.ganji}</span></div></a>`).join('')}</div>`;
 }, 'saju');
 route(/^\/char\/(\d+)$/, async m => {
   const S = await saju(); const i = +m[1]; if (!(i >= 0 && i < 60)) return (location.hash = '#/chars');
@@ -374,7 +381,15 @@ route(/^\/char\/(\d+)$/, async m => {
   view.innerHTML = `<div class="char-hero" style="background:${grad(c.palette)}"><div class="ganji">${c.ganji}</div><h1>${esc(c.name)}</h1><div class="nick">${esc(c.nickname)}</div><div class="one">“${esc(c.oneLiner)}”</div></div>
   <div class="card"><h3>강점</h3><ul class="dots">${c.strengths.map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>
   <div class="card"><h3>조심하면 좋은 점</h3><ul class="dots warn">${c.cautions.map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>
-  ${acc(S.charPage(i))}<a class="btn" href="#/saju">내 일주는 뭘까?</a>${DISC}`;
+  ${acc(S.charPage(i))}${xlink(`https://palja.pinda.kr/ilju/${c.id}/`, 'palja', 'char_page', `${c.ko}일주 × MBTI 16유형`, '팔자핀다에서 같은 일주를 MBTI와 함께 읽어 보세요')}<a class="btn" href="#/saju">내 일주는 뭘까?</a>${DISC}`;
+}, 'saju');
+
+// 검색엔진용 주소 /ilju/gapja → 같은 일주 화면
+route(/^\/ilju\/([a-z]+)$/, async m => {
+  const S = await saju(); const c = S.allChars().find(x => x.id === m[1]);
+  if (!c) return (location.hash = '#/chars');
+  const r = routes.find(x => String(x.re) === String(/^\/char\/(\d+)$/));
+  return r.fn([null, String(c.index)]);
 }, 'saju');
 
 /* ---------- 궁합 ---------- */
@@ -423,6 +438,7 @@ route(/^\/tarot$/, async () => {
   </div>
   <h2 style="margin-top:28px">배열을 직접 고르기</h2>
   <div class="rows">${T.GENRES.map(g => `<a class="row" href="#/tarot/${g.id}"><span class="ic">${TG[g.id][0]}</span><span class="tx"><b>${g.label}</b><small>${TG[g.id][1]} · ${g.spread.length}장</small></span>${g.planId ? '<span class="tag paid">부적 1장</span>' : '<span class="tag">무료</span>'}<i>›</i></a>`).join('')}</div>
+  ${xlink('https://taro.pinda.kr/', 'taro', 'tarot_home', '선생님이 풀어 주는 타로가 궁금하면', '타로핀다 · 주제별 선생님이 고민에 맞춰 카드를 풀어 줘요')}
   <p class="note" style="margin-top:12px">카드 고르기와 한 줄 풀이는 모두 무료예요. 오늘의 타로와 예/아니오는 상세 풀이까지 무료이고, 나머지는 상세 풀이를 부적 1장으로 열 수 있어요.</p>
   <h2 style="margin-top:24px">운세</h2>
   <div class="rows"><a class="row" href="#/tojeong"><span class="ic">📜</span><span class="tx"><b>2027 토정비결</b><small>나의 괘와 새해 열두 달</small></span><span class="tag">무료</span><i>›</i></a><a class="row" href="#/today"><span class="ic">☀️</span><span class="tx"><b>오늘의 운세</b><small>오늘의 일진과 내 일간 흐름</small></span><span class="tag">무료</span><i>›</i></a><a class="row" href="#/ddi"><span class="ic">🐯</span><span class="tx"><b>띠별 오늘의 운세</b><small>열두 띠의 오늘 재물·애정·일</small></span><span class="tag">무료</span><i>›</i></a><a class="row" href="#/saju"><span class="ic">🧭</span><span class="tx"><b>내 명식과 대운표</b><small>만세력으로 보는 타고난 결</small></span><span class="tag">무료</span><i>›</i></a><a class="row" href="#/ziwei"><span class="ic">🌌</span><span class="tx"><b>자미두수</b><small>열두 궁에 펼친 내 별자리</small></span><span class="tag">무료</span><i>›</i></a><a class="row" href="#/thai"><span class="ic">🪷</span><span class="tx"><b>태국 점성술</b><small>태어난 요일의 별과 힘이 되는 색</small></span><span class="tag">무료</span><i>›</i></a><a class="row" href="#/cards"><span class="ic">🃏</span><span class="tx"><b>타로 78장 카드 뜻</b><small>정방향과 역방향 열쇠말</small></span><span class="tag">무료</span><i>›</i></a></div>${DISC}`;
@@ -593,7 +609,7 @@ route(/^\/stems$/, async () => {
 route(/^\/cards$/, async () => {
   const T = await tarot();
   const SU = [['all', '전체'], ['major', '메이저'], ['wands', '완드'], ['cups', '컵'], ['swords', '소드'], ['pentacles', '펜타클']];
-  const draw = k => T.CARDS.filter(c => k === 'all' || (c.suit || 'major') === k).map(c => `<a class="dc" href="#/card/${c.id}"><img src="${deck(c.id)}" alt="${esc(c.ko)}" loading="lazy"><span>${esc(c.ko)}</span></a>`).join('');
+  const draw = k => T.CARDS.filter(c => k === 'all' || (c.suit || 'major') === k).map(c => `<a class="dc" href="/card/${c.id}"><img src="${deck(c.id)}" alt="${esc(c.ko)}" loading="lazy"><span>${esc(c.ko)}</span></a>`).join('');
   view.innerHTML = `<a class="muted" href="#/tarot">← 타로와 운세</a><h1 style="margin:6px 0 4px">타로 78장 카드 뜻</h1><p class="muted" style="margin:0 0 12px">카드를 누르면 정방향과 역방향 풀이가 나와요.</p><div class="tchips" id="su">${SU.map(([k, l], i) => `<button class="tchip ${i ? '' : 'on'}" data-k="${k}">${l}</button>`).join('')}</div><div class="dgrid" id="dg">${draw('all')}</div>`;
   $('#su').onclick = e => { const b = e.target.closest('button'); if (!b) return; [...$('#su').children].forEach(x => x.classList.toggle('on', x === b)); $('#dg').innerHTML = draw(b.dataset.k); };
 }, 'tarot');
@@ -603,7 +619,7 @@ route(/^\/card\/([a-z0-9-]+)$/, async m => {
   const lib = await T.load(); const d = lib.cards[c.id] || {};
   const side = (s, label) => { const x = d[s]; if (!x) return ''; const g = x.general || {};
     return `<details class="acc" ${s === 'upright' ? 'open' : ''}><summary>${label}</summary><div class="in"><p class="ckw" style="margin-bottom:10px">${(x.keywords || []).map(k => '#' + esc(k)).join(' ')}</p><p>${esc(g.line || '')}</p>${(g.detail || []).map(p => `<p>${esc(p)}</p>`).join('')}${g.advice ? `<p class="note">💡 ${esc(g.advice)}</p>` : ''}${[['love', '연애'], ['money', '재물'], ['career', '직업']].map(([k, l]) => x[k]?.line ? `<p><b>${l}</b> · ${esc(x[k].line)}</p>` : '').join('')}</div></details>`; };
-  view.innerHTML = `<a class="muted" href="#/cards">← 카드 사전</a><div class="cardtop"><img src="${deck(c.id)}" alt="${esc(c.ko)}"><div><h1>${esc(c.ko)}</h1><p class="muted">${esc(c.en || '')}</p><a class="chip" href="#/tarot/today" style="display:inline-block;margin-top:10px">오늘의 타로 뽑기</a></div></div>${side('upright', '정방향')}${side('reversed', '역방향')}<p class="disc">${esc(T.DISCLAIMER)}</p>`;
+  view.innerHTML = `<a class="muted" href="#/cards">← 카드 사전</a><div class="cardtop"><img src="${deck(c.id)}" alt="${esc(c.ko)}"><div><h1>${esc(c.ko)}</h1><p class="muted">${esc(c.en || '')}</p><a class="chip" href="#/tarot/today" style="display:inline-block;margin-top:10px">오늘의 타로 뽑기</a></div></div>${side('upright', '정방향')}${side('reversed', '역방향')}<p class="disc">${esc(T.DISCLAIMER)}</p>${xlink('https://taro.pinda.kr/', 'taro', 'card_page', `${esc(c.ko)} 카드가 내 고민에 나온다면?`, '타로핀다 · 고민을 떠올리며 카드를 고르면 선생님이 풀어 줘요')}${FAM}`;
 }, 'tarot');
 
 /* ---------- 이용권(부적)과 결제 ---------- */
