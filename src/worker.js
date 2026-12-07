@@ -196,6 +196,7 @@ const FEEDBACK = '/api/pay/feedback';
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.pathname === '/naver24769382f0c6ee896709915e85c0ca97.html') return new Response('naver-site-verification: naver24769382f0c6ee896709915e85c0ca97.html', { headers: { 'content-type': 'text/html; charset=utf-8' } });
     const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
     // PayApp 결제 통보는 http 로 와도 받아야 한다(리다이렉트하면 통보가 사라짐)
     if (url.protocol === 'http:' && !local && url.pathname !== FEEDBACK) { url.protocol = 'https:'; return new Response(null, { status: 301, headers: { location: url.toString() } }); }

@@ -12,7 +12,7 @@ binding = "ASSETS"
 not_found_handling = "single-page-application"
 # 첫 화면(/)도 Worker 가 먼저 받아 http 접속을 https 로 넘긴다. 그림·글꼴 같은 파일은 Worker 를 거치지 않는다.
 # 검색엔진용 실제 주소(src/seo.js)도 Worker 가 먼저 받아 제목·설명을 끼운다
-run_worker_first = ["/", "/index.html", "/api/*", "/pay/*", "/saju", "/saju/*", "/ohaeng", "/today", "/ddi", "/tojeong", "/match", "/chars", "/stems", "/tarot", "/tarot/*", "/cards", "/card/*", "/ilju/*", "/ziwei", "/thai", "/ask", "/masters", "/free", "/terms", "/privacy", "/refund"]
+run_worker_first = ["/naver24769382f0c6ee896709915e85c0ca97.html", "/", "/index.html", "/api/*", "/pay/*", "/saju", "/saju/*", "/ohaeng", "/today", "/ddi", "/tojeong", "/match", "/chars", "/stems", "/tarot", "/tarot/*", "/cards", "/card/*", "/ilju/*", "/ziwei", "/thai", "/ask", "/masters", "/free", "/terms", "/privacy", "/refund"]
 
 # 상담 하루 상한(IP·전체)을 서버에 기록하는 KV. 배포 때 npx wrangler kv namespace create ASK_KV 로 만든 id 를 넣는다.
 [[kv_namespaces]]
