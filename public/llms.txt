@@ -19,6 +19,8 @@
 - [60갑자 일주 캐릭터](https://insang.pinda.kr/chars): 갑자일주부터 계해일주까지, 개별 페이지 /ilju/<id>
 - [일간 10가지](https://insang.pinda.kr/stems)
 - [타로 카드 뜻 78장](https://insang.pinda.kr/cards): 개별 페이지 /card/<id>
+- [손금 보는 법](https://insang.pinda.kr/guide/palm): 왼손·오른손 기준, 생명선·두뇌선·감정선·운명선·재물선 위치(전통 해석)
+- [관상 보는 법](https://insang.pinda.kr/guide/face): 삼정(이마·코·입과 턱) 순서, 여자 관상 해석 차이
 
 ## 핀다 운세 패밀리
 - [팔자핀다](https://palja.pinda.kr/): 사주 × MBTI 사용설명서, 2027 띠별 운세 가이드

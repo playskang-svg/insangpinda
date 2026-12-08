@@ -54,7 +54,7 @@ const STATIC = [
 ];
 
 // 화면별 함께 보면 좋은 곳 (본문 소개 아래 링크)
-const LINKS = [['/saju', '무료 만세력·대운표'], ['/today', '오늘의 운세'], ['/ddi', '띠별 오늘의 운세'], ['/tojeong', '2027 토정비결'], ['/match', '궁합'], ['/chars', '일주 60캐릭터'], ['/tarot', '무료 타로'], ['/cards', '타로 카드 뜻 78장'], ['/ziwei', '자미두수'], ['/thai', '태국 점성술']];
+const LINKS = [['/saju', '무료 만세력·대운표'], ['/guide/palm', '손금 보는 법'], ['/guide/face', '관상 보는 법'], ['/today', '오늘의 운세'], ['/ddi', '띠별 오늘의 운세'], ['/tojeong', '2027 토정비결'], ['/match', '궁합'], ['/chars', '일주 60캐릭터'], ['/tarot', '무료 타로'], ['/cards', '타로 카드 뜻 78장'], ['/ziwei', '자미두수'], ['/thai', '태국 점성술']];
 
 const pageOf = new Map(STATIC.map(([path, title, desc, body, pri]) => [path, { path, title, desc, body, pri }]));
 
@@ -85,7 +85,7 @@ export function pageFor(pathname) {
 }
 
 export function allPaths() {
-  return [...STATIC.map(s => [s[0], s[4]]), ...gen.chars.map(c => [`/ilju/${c.id}`, 0.7]), ...gen.cards.map(c => [`/card/${c.id}`, 0.6])];
+  return [...STATIC.map(s => [s[0], s[4]]), ['/guide/palm', 0.6], ['/guide/face', 0.6], ...gen.chars.map(c => [`/ilju/${c.id}`, 0.7]), ...gen.cards.map(c => [`/card/${c.id}`, 0.6])];
 }
 
 export function sitemapXml(lastmod) {
