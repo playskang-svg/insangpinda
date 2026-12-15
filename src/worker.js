@@ -4,7 +4,7 @@
 import { crisis } from './taro/worry.js';
 import { CARE } from './taro/frames.js';
 import { FORBIDDEN } from './taro/check-text.js';
-import { BRAND } from './brand.js';
+import { BRAND, ASK_LIMIT } from './brand.js';
 import { handlePay } from './pay.js';
 import { handleTarot } from './tarot.js';
 import { handleFortune } from './fortune.js';
@@ -14,7 +14,6 @@ import { currentUser } from './session.js';
 import { walletStore, walletFromCookie } from './wallet.js';
 import { pageFor, inject } from './seo.js';
 
-export const ASK_LIMIT = 2;          // 한 사람당 무료(서비스) 질문 수. 날이 바뀌어도 다시 채워지지 않는다
 const IP_LIMIT = 20;                 // 같은 IP 하루 상한(공용 와이파이 고려)
 const DAILY_MAX = 500;               // 사이트 전체 하루 상한(비용 안전장치). env.ASK_DAILY_MAX 로 바꿈
 const DEFAULT_MODEL = 'claude-sonnet-5-5';

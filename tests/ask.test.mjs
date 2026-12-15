@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handleAsk, handleTester, ASK_LIMIT } from '../src/worker.js';
+import { handleAsk, handleTester } from '../src/worker.js';
+import { ASK_LIMIT } from '../src/brand.js';
 
 const kv = () => { const m = new Map(); return { get: async k => m.get(k) ?? null, put: async (k, v) => { m.set(k, v); }, m }; };
 const mkEnv = (over = {}) => {

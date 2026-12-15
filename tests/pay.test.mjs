@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { handleAsk, handleTester, ASK_LIMIT } from '../src/worker.js';
+import worker, { handleAsk, handleTester } from '../src/worker.js';
+import { ASK_LIMIT } from '../src/brand.js';
 import { PLANS, planView } from '../src/brand.js';
 import { makeD1 } from './helpers/d1.mjs';
 

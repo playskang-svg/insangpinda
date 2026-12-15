@@ -6,16 +6,18 @@ const idx = fs.readFileSync(ROOT + '/index.html', 'utf8');
 const ga = idx.match(/<script async src="https:\/\/www\.googletagmanager[\s\S]*?<\/script><script>\(function\(c,l,a,r,i,t,y\)[\s\S]*?<\/script>/)[0];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const CSS = `body{margin:0;background:#f6f1e7;color:#2b2622;font:17px/1.8 'Pretendard Variable',Pretendard,sans-serif}main{max-width:720px;margin:0 auto;padding:24px 18px 60px}a{color:#9a4b22}h1{font-family:'Gowun Batang',serif;font-size:1.6em;line-height:1.4;margin:.4em 0}h2{font-family:'Gowun Batang',serif;font-size:1.25em;margin:1.8em 0 .5em}table{width:100%;border-collapse:collapse;margin:12px 0;font-size:.95em}th,td{border:1px solid #ddd2bf;padding:8px;text-align:left;vertical-align:top}th{background:#efe6d4}.crumb{font-size:.85em;color:#7a6d5f}.box{background:#fff;border:1px solid #e6dccb;border-radius:12px;padding:14px 16px;margin:18px 0}.cta{display:block;text-align:center;background:#9a4b22;color:#fff;border-radius:12px;padding:14px;text-decoration:none;font-weight:700;margin:22px 0}.hint{font-size:.88em;color:#7a6d5f}.fam li{margin:4px 0}`;
-const fam = `<nav class="box fam" aria-label="운세핀다 패밀리"><b>함께 보면 좋은 운세핀다 패밀리</b><ul><li><a href="https://fortune.pinda.kr/" data-family="fortune">운세핀다</a> · 어디서 볼지 고르는 운세 모음</li><li><a href="https://palja.pinda.kr/" data-family="palja">팔자핀다</a> · 사주×MBTI 무료 풀이·2027 신년운세</li><li><a href="https://saju.pinda.kr/" data-family="saju">사주핀다AI</a> · AI 사주 선생님 1:1 상담</li><li><a href="https://taro.pinda.kr/" data-family="taro">타로핀다</a> · 고민을 떠올리며 고르는 타로</li></ul></nav>`;
+const fam = `<footer class="box fam" aria-label="핀다 사주 패밀리 5곳"><b>핀다 사주·운세 패밀리</b><ul><li><a href="https://saju.pinda.kr/" data-family="saju">사주핀다AI</a> · AI 사주 선생님 1:1 상담</li><li><a href="https://palja.pinda.kr/" data-family="palja">팔자핀다</a> · 사주×MBTI 무료 풀이·2027 신년운세</li><li><a href="https://taro.pinda.kr/" data-family="taro">타로핀다</a> · 고민을 떠올리며 고르는 타로</li><li><a href="https://insang.pinda.kr/" aria-current="page">인생핀다</a> · 만세력·관상·대운표·오늘의 운세</li><li><a href="https://fortune.pinda.kr/" data-family="fortune">운세핀다</a> · 어디서 볼지 고르는 운세 모음</li></ul></footer>`;
+const RELATED = [['/guide/face', '관상 보는 법 (이마·눈·코·입 삼정)'], ['/guide/palm', '손금 보는 법 (생명선·감정선·재물선)'], ['/chars', '60갑자 일주 캐릭터와 관상 인상'], ['/saju', '무료 사주 만세력·대운표'], ['/today', '오늘의 운세 (일진 풀이)']];
 function page({ path, title, desc, h1, body, faq, keywords }) {
   const url = O + path;
+  const rel = RELATED.filter(([p]) => p !== path);
   const ld = { '@context': 'https://schema.org', '@graph': [
-    { '@type': 'Article', headline: h1, description: desc, inLanguage: 'ko', mainEntityOfPage: url, datePublished: '2026-12-08', dateModified: '2026-12-08', author: { '@type': 'Organization', name: '인생핀다 사주' }, publisher: { '@type': 'Organization', name: '애드블스', url: 'https://pinda.kr/' }, keywords: keywords.join(', ') },
+    { '@type': 'Article', headline: h1, description: desc, inLanguage: 'ko', mainEntityOfPage: url, datePublished: '2026-12-08', dateModified: '2026-12-15', author: { '@type': 'Organization', name: '인생핀다 사주' }, publisher: { '@type': 'Organization', name: '애드블스', url: 'https://pinda.kr/' }, keywords: keywords.join(', ') },
     { '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
     { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: '홈', item: O + '/' }, { '@type': 'ListItem', position: 2, name: h1, item: url }] } ] };
   return `<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><meta name="keywords" content="${esc(keywords.join(', '))}">
+<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><meta name="robots" content="index,follow"><meta name="keywords" content="${esc(keywords.join(', '))}">
 <link rel="canonical" href="${url}"><meta property="og:type" content="article"><meta property="og:site_name" content="인생핀다 사주"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${O}/og.jpg"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml"><link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 ${ga}
@@ -26,6 +28,7 @@ ${ga}
 ${body}
 <h2>자주 묻는 질문</h2>
 ${faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('\n')}
+<section class="box"><h2>함께 보면 좋은 가이드</h2><ul>${rel.map(([p, l]) => `<li><a href="${p}">${esc(l)}</a></li>`).join('')}</ul></section>
 ${fam}
 <p class="hint">손금·관상은 오래 전해 온 전통 해석이에요. 재미와 참고로 봐 주시고, 건강·진로 같은 중요한 결정은 전문가와 상의하세요.</p>
 </main>
