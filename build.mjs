@@ -33,7 +33,14 @@ const seoGen = {
 };
 fs.writeFileSync('src/seo.gen.js', '// build.mjs 가 만든 파일. 직접 고치지 말 것\nexport default ' + JSON.stringify(seoGen) + ';\n');
 const { sitemapXml, pageFor, inject } = await import('./src/seo.js?' + Date.now());
-fs.writeFileSync('public/sitemap.xml', sitemapXml(new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)));
+// lastmod·dateModified 는 페이지 내용이 실제로 바뀐 날(lastmod.json 해시로 판단)
+const { lastmodStore } = await import('./tools/lastmod.mjs');
+const { allPaths } = await import('./src/seo.js?' + Date.now());
+const LM = lastmodStore('lastmod.json', new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10));
+seoGen.lastmod = Object.fromEntries(allPaths().map(([p]) => [p, LM.stamp(p, JSON.stringify(pageFor(p))).mod]));
+LM.save();
+fs.writeFileSync('src/seo.gen.js', '// build.mjs 가 만든 파일. 직접 고치지 말 것\nexport default ' + JSON.stringify(seoGen) + ';\n');
+fs.writeFileSync('public/sitemap.xml', sitemapXml(p => seoGen.lastmod[p]));
 const baseHtml = fs.readFileSync('public/index.html', 'utf8');
 fs.writeFileSync('public/index.html', inject(baseHtml, pageFor('/')));
 console.log('seo:', seoGen.chars.length, 'chars,', seoGen.cards.length, 'cards');
